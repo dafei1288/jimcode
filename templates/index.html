@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多智能体软件开发框架</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Colors - Dark Mode Theme */
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+
+            --border-color: #334155;
+            --border-light: #475569;
+
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+
+            --color-primary: #3b82f6;
+            --color-primary-hover: #2563eb;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-error: #ef4444;
+            --color-info: #06b6d4;
+
+            /* Spacing */
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+
+            /* Border Radius */
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+
+            /* Transitions */
+            --transition-fast: 150ms ease;
+            --transition-normal: 200ms ease;
+            --transition-slow: 300ms ease;
+
+            /* Shadows */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Layout */
+        .app-container {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: var(--space-md) var(--space-xl);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(10px);
+            background: rgba(30, 41, 59, 0.95);
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon svg {
+            width: 24px;
+            height: 24px;
+            color: white;
+        }
+
+        .header-title h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .header-title p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .connection-badge {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            transition: all var(--transition-normal);
+        }
+
+        .connection-badge.connected {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--color-success);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: all var(--transition-normal);
+        }
+
+        .connection-badge.connected .status-dot {
+            background: var(--color-success);
+            box-shadow: 0 0 8px var(--color-success);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: var(--space-xl);
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-xl);
+        }
+
+        @media (max-width: 1024px) {
+            .grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .card-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .card-header svg {
+            width: 20px;
+            height: 20px;
+            color: var(--color-primary);
+        }
+
+        .card-body {
+            padding: var(--space-lg);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: var(--space-sm);
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            font-family: inherit;
+            transition: all var(--transition-normal);
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .form-input::placeholder,
+        .form-textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-md);
+        }
+
+        @media (max-width: 640px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Checkbox Group */
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-sm);
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--transition-normal);
+            user-select: none;
+        }
+
+        .checkbox-item:hover {
+            border-color: var(--border-light);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--color-primary);
+            cursor: pointer;
+        }
+
+        .checkbox-item label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Config Panels */
+        .config-panel {
+            display: none;
+            padding: var(--space-md);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: var(--space-sm);
+        }
+
+        .config-panel.active {
+            display: block;
+            animation: slideDown var(--transition-normal) ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-lg);
+            font-size: 0.875rem;
+            font-weight: 500;
+            font-family: inherit;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--transition-normal);
+            text-decoration: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #2563eb 100%);
+            color: white;
+            width: 100%;
+            padding: var(--space-md);
+            font-size: 1rem;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-light);
+        }
+
+        .btn-sm {
+            padding: var(--space-xs) var(--space-md);
+            font-size: 0.8125rem;
+        }
+
+        .btn-icon {
+            padding: var(--space-sm);
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+        }
+
+        .btn-icon:hover {
+            color: var(--text-secondary);
+            background: var(--bg-hover);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--space-md);
+            margin-bottom: var(--space-lg);
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            text-align: center;
+            transition: all var(--transition-normal);
+        }
+
+        .stat-card:hover {
+            border-color: var(--border-light);
+        }
+
+        .stat-card.primary {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+            border-color: rgba(59, 130, 246, 0.5);
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-top: var(--space-xs);
+        }
+
+        /* Progress Bar */
+        .progress-section {
+            margin-bottom: var(--space-lg);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-sm);
+        }
+
+        .progress-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-value {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--color-primary);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary) 0%, #8b5cf6 100%);
+            border-radius: var(--radius-sm);
+            transition: width var(--transition-slow);
+        }
+
+        .current-phase {
+            text-align: center;
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            margin-top: var(--space-sm);
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* Info Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-md);
+        }
+
+        @media (max-width: 640px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .info-panel {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+        }
+
+        .info-title {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: var(--space-md);
+        }
+
+        .info-title svg {
+            width: 16px;
+            height: 16px;
+            color: var(--color-primary);
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--space-sm) 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .info-value {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+            color: var(--text-primary);
+        }
+
+        /* Console */
+        .console-container {
+            margin-top: var(--space-xl);
+        }
+
+        .console-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-md) var(--space-lg);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+
+        .console-title {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .console-actions {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .console {
+            background: #0a0e1a;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+            height: 400px;
+            overflow-y: auto;
+            padding: var(--space-md);
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', monospace;
+            font-size: 0.8125rem;
+            line-height: 1.6;
+        }
+
+        .console-line {
+            display: flex;
+            gap: var(--space-md);
+            padding: var(--space-xs) 0;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+        }
+
+        .console-line:last-child {
+            border-bottom: none;
+        }
+
+        .console-timestamp {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            min-width: 80px;
+            user-select: none;
+        }
+
+        .console-message {
+            color: var(--text-secondary);
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .console-line.info .console-message {
+            color: var(--text-secondary);
+        }
+
+        .console-line.warning .console-message {
+            color: var(--color-warning);
+        }
+
+        .console-line.error .console-message {
+            color: var(--color-error);
+        }
+
+        .console-line.debug .console-message {
+            color: var(--text-muted);
+        }
+
+        /* Task List */
+        .task-list-container {
+            margin-top: var(--space-xl);
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+            max-height: 500px;
+            overflow-y: auto;
+            padding: var(--space-md);
+        }
+
+        .task-item {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            transition: all var(--transition-normal);
+            cursor: pointer;
+        }
+
+        .task-item:hover {
+            border-color: var(--border-light);
+            transform: translateX(4px);
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-sm);
+        }
+
+        .task-name {
+            font-size: 0.9375rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .task-status {
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: var(--radius-sm);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .task-status.pending {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--color-warning);
+        }
+
+        .task-status.running {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--color-primary);
+        }
+
+        .task-status.completed {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--color-success);
+        }
+
+        .task-status.failed {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--color-error);
+        }
+
+        .task-status.paused {
+            background: rgba(139, 92, 246, 0.2);
+            color: #8b5cf6;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: var(--space-md);
+            margin-bottom: var(--space-sm);
+        }
+
+        .task-meta-item {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+        }
+
+        .task-meta-item svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .task-progress {
+            height: 4px;
+            background: var(--bg-secondary);
+            border-radius: var(--radius-sm);
+            margin-bottom: var(--space-sm);
+            overflow: hidden;
+        }
+
+        .task-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary) 0%, #8b5cf6 100%);
+            border-radius: var(--radius-sm);
+            transition: width var(--transition-normal);
+        }
+
+        .task-actions {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--space-xl);
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: var(--space-md);
+            opacity: 0.5;
+        }
+
+        /* Result Panel */
+        .result-panel {
+            display: none;
+            margin-top: var(--space-md);
+            padding: var(--space-md);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: var(--radius-md);
+        }
+
+        .result-panel.show {
+            display: block;
+            animation: slideDown var(--transition-normal) ease;
+        }
+
+        .result-panel h3 {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--color-success);
+            margin-bottom: var(--space-sm);
+        }
+
+        .result-panel code {
+            display: block;
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-light);
+            border-top-color: var(--color-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: var(--radius-sm);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-light);
+        }
+
+        /* Focus Styles for Accessibility */
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--color-primary);
+            outline-offset: 2px;
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-brand">
+                <div class="logo-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div class="header-title">
+                    <h1>多智能体软件开发框架</h1>
+                    <p>AI-Powered Multi-Agent Development System</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="connection-badge" id="connectionBadge">
+                    <span class="status-dot"></span>
+                    <span id="connectionText">未连接</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="grid-layout">
+                <!-- Left Column: Configuration -->
+                <div class="left-column">
+                    <div class="card">
+                        <div class="card-header">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <h2>项目配置</h2>
+                        </div>
+                        <div class="card-body">
+                            <form id="configForm">
+                                <div class="form-group">
+                                    <label class="form-label" for="project_name">项目名称</label>
+                                    <input type="text" id="project_name" name="project_name" class="form-input" placeholder="my-awesome-app" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="llm_type">LLM 类型</label>
+                                    <select id="llm_type" name="llm_type" class="form-select">
+                                        <option value="mock">Mock LLM (测试模式)</option>
+                                        <option value="openai">OpenAI GPT</option>
+                                        <option value="anthropic">Anthropic Claude</option>
+                                        <option value="third_party">第三方 LLM</option>
+                                    </select>
+                                </div>
+
+                                <div id="openai_config" class="config-panel">
+                                    <div class="form-group">
+                                        <label class="form-label">OpenAI API Key</label>
+                                        <input type="password" id="openai_key" class="form-input" placeholder="sk-...">
+                                    </div>
+                                </div>
+
+                                <div id="anthropic_config" class="config-panel">
+                                    <div class="form-group">
+                                        <label class="form-label">Anthropic API Key</label>
+                                        <input type="password" id="anthropic_key" class="form-input" placeholder="sk-ant-...">
+                                    </div>
+                                </div>
+
+                                <div id="third_party_config" class="config-panel">
+                                    <div class="form-group">
+                                        <label class="form-label">API Key</label>
+                                        <input type="password" id="third_party_key" class="form-input" placeholder="your-api-key">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Base URL</label>
+                                        <input type="text" id="base_url" class="form-input" placeholder="https://api.deepseek.com/v1">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">模型名称</label>
+                                        <input type="text" id="model" class="form-input" placeholder="deepseek-chat">
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label" for="requirement">项目需求描述</label>
+                                    <textarea id="requirement" name="requirement" class="form-textarea" placeholder="描述你想要开发的应用，包括主要功能、技术栈偏好等..." required></textarea>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="max_iterations">最大迭代次数</label>
+                                        <input type="number" id="max_iterations" name="max_iterations" class="form-input" value="2" min="1" max="5">
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">功能选项</label>
+                                    <div class="checkbox-grid">
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="enable_testing" name="enable_testing" checked>
+                                            <label for="enable_testing">运行测试</label>
+                                        </div>
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="enable_bug_fix" name="enable_bug_fix" checked>
+                                            <label for="enable_bug_fix">自动修复Bug</label>
+                                        </div>
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="enable_evaluation" name="enable_evaluation" checked>
+                                            <label for="enable_evaluation">质量评估</label>
+                                        </div>
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="generate_readme" name="generate_readme" checked>
+                                            <label for="generate_readme">生成README</label>
+                                        </div>
+                                        <div class="checkbox-item">
+                                            <input type="checkbox" id="generate_design_doc" name="generate_design_doc" checked>
+                                            <label for="generate_design_doc">生成设计文档</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary" id="submitBtn">
+                                    <span>开始生成代码</span>
+                                </button>
+
+                                <div id="resultPanel" class="result-panel">
+                                    <h3>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        生成完成
+                                    </h3>
+                                    <p style="margin-bottom: var(--space-sm); color: var(--text-secondary);">项目已保存到:</p>
+                                    <code id="outputPath"></code>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Monitoring -->
+                <div class="right-column">
+                    <div class="card">
+                        <div class="card-header">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                            <h2>执行监控</h2>
+                        </div>
+                        <div class="card-body">
+                            <!-- Stats Grid -->
+                            <div class="stats-grid">
+                                <div class="stat-card primary">
+                                    <div class="stat-value" id="statProgress">0%</div>
+                                    <div class="stat-label">任务进度</div>
+                                </div>
+                                <div class="stat-card primary">
+                                    <div class="stat-value" id="statTasks">0/0</div>
+                                    <div class="stat-label">完成任务</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" id="statTime">00:00</div>
+                                    <div class="stat-label">运行时间</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" id="statTokens">0</div>
+                                    <div class="stat-label">Token 消耗</div>
+                                </div>
+                            </div>
+
+                            <!-- Progress -->
+                            <div class="progress-section">
+                                <div class="progress-header">
+                                    <span class="progress-label">整体进度</span>
+                                    <span class="progress-value" id="progressText">0%</span>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+                                </div>
+                                <div class="current-phase" id="currentPhase">等待开始...</div>
+                            </div>
+
+                            <!-- Info Grid -->
+                            <div class="info-grid">
+                                <div class="info-panel">
+                                    <div class="info-title">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                                        </svg>
+                                        Token 消耗
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="info-label">Prompt</span>
+                                        <span class="info-value" id="promptTokens">0</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="info-label">Completion</span>
+                                        <span class="info-value" id="completionTokens">0</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="info-label">Total</span>
+                                        <span class="info-value" id="totalTokens">0</span>
+                                    </div>
+                                </div>
+
+                                <div class="info-panel">
+                                    <div class="info-title">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        阶段耗时
+                                    </div>
+                                    <div id="phaseTimes">
+                                        <div class="info-row">
+                                            <span class="info-label">暂无数据</span>
+                                            <span class="info-value">-</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Console -->
+            <div class="console-container">
+                <div class="console-header">
+                    <div class="console-title">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span>执行日志</span>
+                    </div>
+                    <div class="console-actions">
+                        <button type="button" class="btn btn-sm btn-icon" id="clearBtn" title="清空日志">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="console" class="console"></div>
+            </div>
+
+            <!-- Task List -->
+            <div class="task-list-container">
+                <div class="card">
+                    <div class="card-header">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                        <h2>任务历史</h2>
+                        <button type="button" class="btn btn-sm btn-secondary" id="refreshTasksBtn" style="margin-left: auto;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            刷新
+                        </button>
+                    </div>
+                    <div id="taskList" class="task-list">
+                        <p style="color: var(--text-muted); text-align: center; padding: var(--space-xl);">加载中...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // WebSocket connection
+        let ws = null;
+        let reconnectAttempts = 0;
+        let startTime = null;
+        let timerInterval = null;
+
+        // DOM Elements
+        const connectionBadge = document.getElementById('connectionBadge');
+        const connectionText = document.getElementById('connectionText');
+        const consoleDiv = document.getElementById('console');
+        const submitBtn = document.getElementById('submitBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const refreshTasksBtn = document.getElementById('refreshTasksBtn');
+
+        // Stats elements
+        const statProgress = document.getElementById('statProgress');
+        const statTasks = document.getElementById('statTasks');
+        const statTime = document.getElementById('statTime');
+        const statTokens = document.getElementById('statTokens');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const currentPhase = document.getElementById('currentPhase');
+        const promptTokens = document.getElementById('promptTokens');
+        const completionTokens = document.getElementById('completionTokens');
+        const totalTokens = document.getElementById('totalTokens');
+        const phaseTimes = document.getElementById('phaseTimes');
+
+        // LLM type toggle
+        document.getElementById('llm_type').addEventListener('change', function() {
+            document.querySelectorAll('.config-panel').forEach(el => el.classList.remove('active'));
+            const selectedConfig = document.getElementById(this.value + '_config');
+            if (selectedConfig) selectedConfig.classList.add('active');
+        });
+
+        // Clear console
+        clearBtn.addEventListener('click', () => {
+            consoleDiv.innerHTML = '';
+        });
+
+        // Format time
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Format number
+        function formatNumber(num) {
+            return num.toLocaleString();
+        }
+
+        // Start timer
+        function startTimer() {
+            startTime = Date.now();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                statTime.textContent = formatTime(elapsed);
+            }, 1000);
+        }
+
+        // Stop timer
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // Connect WebSocket
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+
+            ws.onopen = () => {
+                connectionBadge.classList.add('connected');
+                connectionText.textContent = '已连接';
+                reconnectAttempts = 0;
+
+                // Check for running tasks after connection
+                setTimeout(() => {
+                    fetch('/api/tasks?status=running&limit=1')
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.tasks && data.tasks.length > 0) {
+                                const task = data.tasks[0];
+                                ws.send(JSON.stringify({
+                                    action: 'restore_monitoring',
+                                    task_id: task.id
+                                }));
+                            }
+                        })
+                        .catch(err => console.error('Failed to check running tasks:', err));
+                }, 500);
+            };
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                handleMessage(msg);
+            };
+
+            ws.onclose = () => {
+                connectionBadge.classList.remove('connected');
+                connectionText.textContent = '已断开';
+                if (reconnectAttempts < 5) {
+                    reconnectAttempts++;
+                    connectionText.textContent = `重连中... (${reconnectAttempts}/5)`;
+                    setTimeout(connectWebSocket, 3000);
+                }
+            };
+
+            ws.onerror = () => {
+                connectionBadge.classList.remove('connected');
+                connectionText.textContent = '连接错误';
+            };
+        }
+
+        // Handle WebSocket messages
+        function handleMessage(msg) {
+            switch (msg.type) {
+                case 'log':
+                    addLogLine(msg.data, msg.timestamp, msg.level);
+                    break;
+                case 'progress':
+                    addLogLine(`[${msg.step}] ${msg.data}`, msg.timestamp, 'info');
+                    break;
+                case 'metrics':
+                    handleMetrics(msg.event, msg.data);
+                    break;
+                case 'task_running':
+                    handleTaskRunning(msg.data);
+                    break;
+                case 'task_info':
+                    handleTaskInfo(msg.data);
+                    break;
+                case 'result':
+                    stopTimer();
+                    showResult(msg.data);
+                    enableForm();
+                    break;
+                case 'error':
+                    stopTimer();
+                    addLogLine(`错误: ${msg.data}`, null, 'error');
+                    enableForm();
+                    break;
+            }
+        }
+
+        // Handle metrics updates
+        function handleMetrics(eventType, data) {
+            switch (eventType) {
+                case 'phase_start':
+                    currentPhase.textContent = `当前阶段: ${data.phase}`;
+                    break;
+                case 'phase_end':
+                    // 实时更新阶段耗时
+                    if (data.phase && data.duration_seconds !== undefined) {
+                        updateSinglePhaseTime(data.phase, data.duration_seconds);
+                    }
+                    break;
+                case 'total_tasks':
+                    statTasks.textContent = `0/${data.total}`;
+                    break;
+                case 'task_start':
+                    break;
+                case 'task_complete':
+                    if (data.progress) {
+                        const pct = data.progress.percentage || 0;
+                        statProgress.textContent = `${pct}%`;
+                        progressBar.style.width = `${pct}%`;
+                        progressText.textContent = `${pct}%`;
+                        statTasks.textContent = `${data.progress.completed_tasks}/${data.progress.total_tasks}`;
+                    }
+                    break;
+                case 'token_update':
+                    if (data.tokens) {
+                        promptTokens.textContent = formatNumber(data.tokens.prompt_tokens || 0);
+                        completionTokens.textContent = formatNumber(data.tokens.completion_tokens || 0);
+                        totalTokens.textContent = formatNumber(data.tokens.total_tokens || 0);
+                        statTokens.textContent = formatNumber(data.tokens.total_tokens || 0);
+                    }
+                    break;
+                case 'final_metrics':
+                    stopTimer();
+                    if (data.total_duration) {
+                        statTime.textContent = formatTime(Math.floor(data.total_duration));
+                    }
+                    if (data.phases) {
+                        updatePhaseTimes(data.phases);
+                    }
+                    break;
+            }
+        }
+
+        // Update phase times display
+        function updatePhaseTimes(phases) {
+            console.log('updatePhaseTimes called with:', phases);
+            const html = Object.entries(phases).map(([name, data]) => {
+                const duration = data.duration || data.duration_seconds || 0;
+                console.log(`Phase ${name}: duration=${duration}`);
+                return `
+                <div class="info-row" data-phase="${name}">
+                    <span class="info-label">${name}</span>
+                    <span class="info-value">${parseFloat(duration).toFixed(2)}s</span>
+                </div>
+                `;
+            }).join('');
+            phaseTimes.innerHTML = html || '<div class="info-row"><span class="info-label">暂无数据</span><span class="info-value">-</span></div>';
+        }
+
+        // Update single phase time (real-time)
+        function updateSinglePhaseTime(phaseName, duration) {
+            // 如果这是第一个阶段，初始化显示
+            if (phaseTimes.innerHTML.includes('暂无数据')) {
+                phaseTimes.innerHTML = '';
+            }
+
+            // 查找或创建阶段行
+            let phaseRow = phaseTimes.querySelector(`[data-phase="${phaseName}"]`);
+            if (!phaseRow) {
+                phaseRow = document.createElement('div');
+                phaseRow.className = 'info-row';
+                phaseRow.setAttribute('data-phase', phaseName);
+                phaseRow.innerHTML = `
+                    <span class="info-label">${phaseName}</span>
+                    <span class="info-value">${parseFloat(duration).toFixed(2)}s</span>
+                `;
+                phaseTimes.appendChild(phaseRow);
+            } else {
+                // 更新现有行的耗时
+                const valueEl = phaseRow.querySelector('.info-value');
+                if (valueEl) {
+                    valueEl.textContent = `${parseFloat(duration).toFixed(2)}s`;
+                }
+            }
+        }
+
+        // Handle running task notification
+        function handleTaskRunning(data) {
+            addLogLine(`检测到运行中的任务: ${data.project_name}`, null, 'info');
+            if (data.current_phase) {
+                currentPhase.textContent = `当前阶段: ${data.current_phase}`;
+            }
+            if (data.progress_percentage !== undefined) {
+                const pct = data.progress_percentage || 0;
+                statProgress.textContent = `${pct}%`;
+                progressBar.style.width = `${pct}%`;
+                progressText.textContent = `${pct}%`;
+            }
+            if (data.metrics) {
+                restoreMetricsDisplay(data.metrics);
+            }
+        }
+
+        // Handle task info (restore monitoring)
+        function handleTaskInfo(data) {
+            addLogLine(`恢复任务监控: ${data.project_name}`, null, 'info');
+            if (data.progress_percentage !== undefined) {
+                const pct = data.progress_percentage || 0;
+                statProgress.textContent = `${pct}%`;
+                progressBar.style.width = `${pct}%`;
+                progressText.textContent = `${pct}%`;
+            }
+            if (data.current_phase) {
+                currentPhase.textContent = `当前阶段: ${data.current_phase}`;
+            }
+            if (data.metrics) {
+                restoreMetricsDisplay(data.metrics);
+            }
+            if (data.status === 'running') {
+                disableForm();
+            }
+        }
+
+        // Restore metrics display
+        function restoreMetricsDisplay(metrics) {
+            if (metrics.tokens) {
+                const tokens = metrics.tokens;
+                promptTokens.textContent = formatNumber(tokens.prompt_tokens || 0);
+                completionTokens.textContent = formatNumber(tokens.completion_tokens || 0);
+                totalTokens.textContent = formatNumber(tokens.total_tokens || 0);
+                statTokens.textContent = formatNumber(tokens.total_tokens || 0);
+            }
+            if (metrics.phases) {
+                updatePhaseTimes(metrics.phases);
+            }
+            if (metrics.total_duration) {
+                statTime.textContent = formatTime(Math.floor(metrics.total_duration));
+            }
+        }
+
+        function normalizeLogLevel(level) {
+            if (!level) {
+                return 'info';
+            }
+            const value = level.toString().toLowerCase();
+            if (value === 'warn') {
+                return 'warning';
+            }
+            if (value === 'critical') {
+                return 'error';
+            }
+            return ['debug', 'info', 'warning', 'error'].includes(value) ? value : 'info';
+        }
+
+        function detectLogLevel(message, explicitLevel) {
+            if (explicitLevel) {
+                return normalizeLogLevel(explicitLevel);
+            }
+            if (!message) {
+                return 'info';
+            }
+            const match = message.match(/^\[(debug|info|warn|warning|error|critical)\]/i);
+            if (match) {
+                return normalizeLogLevel(match[1]);
+            }
+            if (/错误|失败/.test(message)) {
+                return 'error';
+            }
+            if (/警告/.test(message)) {
+                return 'warning';
+            }
+            return 'info';
+        }
+
+        // Add log line to console
+        function addLogLine(message, timestamp, type) {
+            const resolvedType = detectLogLevel(message, type);
+            const line = document.createElement('div');
+            line.className = `console-line ${resolvedType}`;
+
+            const time = timestamp ? new Date(timestamp).toLocaleTimeString() : new Date().toLocaleTimeString();
+
+            line.innerHTML = `
+                <span class="console-timestamp">${time}</span>
+                <span class="console-message">${escapeHtml(message)}</span>
+            `;
+
+            consoleDiv.appendChild(line);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Disable form
+        function disableForm() {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner"></span><span>执行中...</span>';
+            document.querySelectorAll('#configForm input, #configForm select, #configForm textarea').forEach(el => el.disabled = true);
+            startTimer();
+        }
+
+        // Enable form
+        function enableForm() {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span>开始生成代码</span>';
+            document.querySelectorAll('#configForm input, #configForm select, #configForm textarea').forEach(el => el.disabled = false);
+            stopTimer();
+        }
+
+        // Show result
+        function showResult(data) {
+            const panel = document.getElementById('resultPanel');
+            document.getElementById('outputPath').textContent = data.output_dir;
+            panel.classList.add('show');
+        }
+
+        // Reset stats
+        function resetStats() {
+            statProgress.textContent = '0%';
+            statTasks.textContent = '0/0';
+            statTime.textContent = '00:00';
+            statTokens.textContent = '0';
+            progressBar.style.width = '0%';
+            progressText.textContent = '0%';
+            currentPhase.textContent = '等待开始...';
+            promptTokens.textContent = '0';
+            completionTokens.textContent = '0';
+            totalTokens.textContent = '0';
+            phaseTimes.innerHTML = '<div class="info-row"><span class="info-label">暂无数据</span><span class="info-value">-</span></div>';
+        }
+
+        // Form submit
+        document.getElementById('configForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('WebSocket 未连接，请等待连接成功');
+                return;
+            }
+
+            const formData = new FormData(e.target);
+            const llmType = document.getElementById('llm_type').value;
+
+            const config = {
+                action: 'generate',
+                project_name: formData.get('project_name'),
+                llm_type: llmType,
+                requirement: formData.get('requirement'),
+                max_iterations: parseInt(formData.get('max_iterations')),
+                enable_testing: document.getElementById('enable_testing').checked,
+                enable_bug_fix: document.getElementById('enable_bug_fix').checked,
+                enable_evaluation: document.getElementById('enable_evaluation').checked,
+                generate_readme: document.getElementById('generate_readme').checked,
+                generate_design_doc: document.getElementById('generate_design_doc').checked
+            };
+
+            if (llmType === 'openai') config.api_key = document.getElementById('openai_key').value;
+            else if (llmType === 'anthropic') config.api_key = document.getElementById('anthropic_key').value;
+            else if (llmType === 'third_party') {
+                config.api_key = document.getElementById('third_party_key').value;
+                config.base_url = document.getElementById('base_url').value;
+                config.model = document.getElementById('model').value;
+            }
+
+            consoleDiv.innerHTML = '';
+            document.getElementById('resultPanel').classList.remove('show');
+            resetStats();
+            disableForm();
+            ws.send(JSON.stringify(config));
+        });
+
+        // Task list management
+        const taskList = document.getElementById('taskList');
+
+        // Load tasks
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks?limit=20');
+                const data = await response.json();
+                renderTaskList(data.tasks || []);
+            } catch (err) {
+                console.error('Failed to load tasks:', err);
+                taskList.innerHTML = '<div class="empty-state">加载失败</div>';
+            }
+        }
+
+        // Render task list
+        function renderTaskList(tasks) {
+            if (!tasks || tasks.length === 0) {
+                taskList.innerHTML = '<div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg><p>暂无任务</p></div>';
+                return;
+            }
+
+            taskList.innerHTML = tasks.map(task => `
+                <div class="task-item" data-task-id="${task.id}">
+                    <div class="task-header">
+                        <span class="task-name">${escapeHtml(task.project_name)}</span>
+                        <span class="task-status ${task.status}">${getStatusText(task.status)}</span>
+                    </div>
+                    <div class="task-progress">
+                        <div class="task-progress-fill" style="width: ${task.progress_percentage || 0}%"></div>
+                    </div>
+                    <div class="task-meta">
+                        <span class="task-meta-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            ${new Date(task.created_at).toLocaleString()}
+                        </span>
+                        ${task.current_phase ? `
+                        <span class="task-meta-item">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            ${task.current_phase}
+                        </span>
+                        ` : ''}
+                    </div>
+                    ${task.error_message ? `<div style="color: var(--color-error); font-size: 0.8125rem; margin-top: var(--space-sm);">${escapeHtml(task.error_message.substring(0, 100))}</div>` : ''}
+                    <div class="task-actions">
+                        ${task.status === 'running' ? `<button type="button" class="btn btn-sm btn-secondary" onclick="restoreMonitoring('${task.id}')">查看监控</button>` : ''}
+                        ${task.can_resume ? `<button type="button" class="btn btn-sm btn-secondary" onclick="resumeTask('${task.id}')">恢复/重试</button>` : ''}
+                        <button type="button" class="btn btn-sm btn-icon" onclick="deleteTask('${task.id}')" title="删除">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Get status text
+        function getStatusText(status) {
+            const map = {
+                'pending': '等待中',
+                'running': '运行中',
+                'completed': '已完成',
+                'failed': '失败',
+                'paused': '已暂停'
+            };
+            return map[status] || status;
+        }
+
+        // Resume task
+        window.resumeTask = async function(taskId) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('WebSocket 未连接');
+                return;
+            }
+
+            if (!confirm('确定要恢复此任务吗？')) return;
+
+            consoleDiv.innerHTML = '';
+            document.getElementById('resultPanel').classList.remove('show');
+            resetStats();
+            disableForm();
+
+            ws.send(JSON.stringify({
+                action: 'resume',
+                task_id: taskId
+            }));
+
+            setTimeout(loadTasks, 1000);
+        };
+
+        // Restore monitoring
+        window.restoreMonitoring = async function(taskId) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('WebSocket 未连接');
+                return;
+            }
+
+            console.log('Restore task monitoring:', taskId);
+            consoleDiv.innerHTML = '';
+            document.getElementById('resultPanel').classList.remove('show');
+            resetStats();
+
+            ws.send(JSON.stringify({
+                action: 'restore_monitoring',
+                task_id: taskId
+            }));
+        };
+
+        // Delete task
+        window.deleteTask = async function(taskId) {
+            if (!confirm('确定要删除此任务吗？\n注意：这只会删除记录，不会删除生成的文件。')) return;
+
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, {
+                    method: 'DELETE'
+                });
+                if (response.ok) {
+                    loadTasks();
+                }
+            } catch (err) {
+                alert('删除失败: ' + err.message);
+            }
+        };
+
+        // Refresh button
+        refreshTasksBtn.addEventListener('click', loadTasks);
+
+        // Initialize
+        connectWebSocket();
+        loadTasks();
+
+        // Auto refresh task list every 10 seconds
+        setInterval(loadTasks, 10000);
+    </script>
+</body>
+</html>

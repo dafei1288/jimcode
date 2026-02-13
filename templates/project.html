@@ -1,0 +1,2474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目 - 多智能体开发框架</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=SF+Mono:wght@400;500;600&family=Monaco&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+
+            --border-color: #334155;
+            --border-light: #475569;
+
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+
+            --color-primary: #3b82f6;
+            --color-primary-hover: #2563eb;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-error: #ef4444;
+            --color-info: #06b6d4;
+
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+
+            --transition-fast: 150ms ease;
+            --transition-normal: 200ms ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: var(--space-md) var(--space-xl);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.875rem;
+            transition: color var(--transition-normal);
+        }
+
+        .back-btn:hover {
+            color: var(--text-secondary);
+        }
+
+        .project-title {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .project-title h1 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: color var(--transition-fast);
+        }
+
+        .project-title h1:hover {
+            color: var(--color-primary);
+        }
+
+        .project-title input {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            border: 1px solid var(--color-primary);
+            border-radius: var(--radius-sm);
+            padding: var(--space-xs) var(--space-sm);
+            width: 300px;
+        }
+
+        .project-title input:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+
+        .project-title .edit-actions {
+            display: flex;
+            gap: var(--space-xs);
+        }
+
+        .project-status {
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: var(--radius-sm);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .project-status.running {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--color-success);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            font-size: 0.875rem;
+            font-weight: 500;
+            font-family: inherit;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--transition-normal);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #2563eb 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-light);
+        }
+
+        .btn-icon {
+            padding: var(--space-sm);
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .btn-icon:hover {
+            color: var(--text-secondary);
+            background: var(--bg-hover);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            grid-template-rows: 1fr;
+            grid-template-areas: "left right";
+            gap: var(--space-md);
+            padding: var(--space-md);
+            overflow: hidden;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto;
+                grid-template-areas:
+                    "left"
+                    "right";
+                overflow-y: auto;
+            }
+        }
+
+        .left-column {
+            grid-area: left;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+            min-height: 0;
+        }
+
+        .left-column .chat-panel {
+            flex: 1;
+            min-height: 0;
+        }
+
+        .left-column .plan-panel {
+            height: 220px;
+            min-height: 180px;
+        }
+
+        .right-column {
+            grid-area: right;
+            display: grid;
+            grid-template-columns: minmax(240px, 0.75fr) minmax(420px, 1.25fr);
+            grid-template-rows: 1fr 1fr;
+            grid-template-areas:
+                "monitoring console"
+                "preview preview";
+            gap: var(--space-md);
+            min-height: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .right-column {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                grid-template-areas:
+                    "monitoring"
+                    "console"
+                    "preview";
+            }
+
+            .left-column .plan-panel {
+                height: auto;
+            }
+        }
+
+        /* Panels */
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: var(--space-md);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .panel-header svg {
+            width: 16px;
+            height: 16px;
+            color: var(--color-primary);
+        }
+
+        .panel-title {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        /* Chat Panel */
+        .chat-panel {
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-md);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+        }
+
+        .message {
+            display: flex;
+            gap: var(--space-sm);
+            max-width: 100%;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%);
+        }
+
+        .message.user .message-avatar {
+            background: var(--bg-tertiary);
+        }
+
+        .message-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .message-bubble {
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.assistant .message-bubble {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            border-top-left-radius: 0;
+        }
+
+        .message.user .message-bubble {
+            background: var(--color-primary);
+            color: white;
+            border-top-right-radius: 0;
+        }
+
+        .chat-input-container {
+            padding: var(--space-md);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .chat-input {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            font-family: inherit;
+            resize: none;
+            min-height: 80px;
+            max-height: 120px;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+
+        /* Monitoring Panel */
+        .monitoring-panel {
+            grid-area: monitoring;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .monitoring-content {
+            padding: var(--space-md);
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-md);
+            margin-bottom: var(--space-md);
+        }
+
+        .stat-item {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .stat-label {
+            font-size: 0.6875rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .progress-section {
+            margin-bottom: var(--space-md);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: var(--space-sm);
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-primary) 0%, #8b5cf6 100%);
+            border-radius: var(--radius-sm);
+            transition: width var(--transition-slow);
+        }
+
+        .phase-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+        }
+
+        .phase-item {
+            display: flex;
+            justify-content: space-between;
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.8125rem;
+            transition: all var(--transition-fast);
+        }
+
+        .phase-item.running {
+            border-color: var(--color-warning);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .phase-item.completed {
+            border-color: var(--color-success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .phase-name {
+            color: var(--text-secondary);
+        }
+
+        .phase-time {
+            font-family: 'SF Mono', 'Monaco', monospace;
+            color: var(--color-primary);
+            font-weight: 500;
+        }
+
+        /* Plan Panel */
+        .plan-panel {
+            overflow-y: auto;
+        }
+
+        .plan-content {
+            padding: var(--space-md);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+        }
+
+        .plan-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-xs);
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-primary);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+
+        .plan-summary {
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+
+        .plan-section {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+        }
+
+        .plan-section-title {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: var(--space-xs);
+        }
+
+        .plan-list {
+            margin: 0;
+            padding-left: 1.1rem;
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+        }
+
+        .plan-item {
+            margin: 0 0 6px 0;
+        }
+
+        .plan-task {
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 6px 8px;
+            margin-bottom: 8px;
+            background: var(--bg-secondary);
+        }
+
+        .plan-task-title {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .plan-meta {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .plan-empty {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        .plan-raw summary {
+            cursor: pointer;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .plan-pre {
+            background: #0a0e1a;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: var(--space-sm);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            max-height: 240px;
+            overflow: auto;
+            white-space: pre-wrap;
+        }
+
+        .plan-actions {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        /* Console Panel */
+        .console-panel {
+            grid-area: console;
+            min-height: 0;
+        }
+
+        .panel-tabs {
+            display: inline-flex;
+            gap: var(--space-xs);
+            background: var(--bg-primary);
+            padding: 2px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .console-content {
+            flex: 1;
+            padding: var(--space-md);
+            background: #0a0e1a;
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+            font-size: 0.75rem;
+            line-height: 1.6;
+            overflow-y: auto;
+            color: var(--text-secondary);
+        }
+
+        .file-browser {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            gap: var(--space-sm);
+            padding: var(--space-md);
+            background: #0a0e1a;
+            color: var(--text-secondary);
+        }
+
+        .file-toolbar {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 0.75rem;
+        }
+
+        .file-toolbar span {
+            color: var(--text-muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-split {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: var(--space-sm);
+            min-height: 0;
+        }
+
+        .file-list {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: var(--space-sm);
+            overflow-y: auto;
+            font-size: 0.75rem;
+            background: var(--bg-primary);
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: 4px 6px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .file-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .file-item.dir {
+            color: var(--color-primary);
+        }
+
+        .file-preview {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+            font-size: 0.75rem;
+            overflow: auto;
+            white-space: pre-wrap;
+            min-height: 0;
+        }
+
+        .console-line {
+            padding: var(--space-xs) 0;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+        }
+
+        .console-line:last-child {
+            border-bottom: none;
+        }
+
+        .console-timestamp {
+            color: var(--text-muted);
+            margin-right: var(--space-sm);
+        }
+
+        .console-line.info .console-message {
+            color: var(--text-secondary);
+        }
+
+        .console-line.warning .console-message {
+            color: var(--color-warning);
+        }
+
+        .console-line.error .console-message {
+            color: var(--color-error);
+        }
+
+        .console-line.debug .console-message {
+            color: var(--text-muted);
+        }
+
+        /* Preview Panel */
+        .preview-panel {
+            grid-area: preview;
+            min-height: 0;
+        }
+
+        .plan-panel {
+        }
+
+        .preview-toolbar {
+            padding: var(--space-sm) var(--space-md);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .preview-url {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .preview-content {
+            flex: 1;
+            background: white;
+            position: relative;
+        }
+
+        .preview-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .preview-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            padding: var(--space-xl);
+        }
+
+        .preview-placeholder svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: var(--space-md);
+            opacity: 0.3;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-light);
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--border-light);
+            border-top-color: var(--color-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <a href="/dashboard" class="back-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                返回列表
+            </a>
+            <div class="project-title">
+                <h1 id="projectName">项目名称</h1>
+                <button class="btn-icon" id="editNameBtn" title="修改项目名称" style="padding: var(--space-xs); margin-left: var(--space-sm);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 3.5-3.5a2.121 2.121 0 013-3z" />
+                    </svg>
+                </button>
+                <span class="project-status running" id="projectStatus">运行中</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" id="settingsBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                设置
+            </button>
+            <button class="btn btn-secondary" id="restartBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                重启
+            </button>
+            <button class="btn btn-icon" id="stopBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 10h.01M15 10h.01M12 14h.01" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="left-column">
+            <!-- Chat Panel -->
+            <div class="panel chat-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                    对话控制台
+                </div>
+                <div class="connection-badge" style="display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-sm); background: var(--bg-tertiary); border-radius: var(--radius-sm); font-size: 0.75rem; color: var(--text-muted);">
+                    <span class="status-dot" style="width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted);"></span>
+                    <span id="connectionText">未连接</span>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message assistant">
+                    <div class="message-avatar">AI</div>
+                    <div class="message-content">
+                        <div class="message-bubble">
+                            你好！我是多智能体开发助手。请告诉我你想开发或修改什么功能。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mock LLM 警告横幅 -->
+            <div id="mockWarningBanner" style="display: none; margin: 0 var(--space-md) var(--space-md); background: #fff3cd; border: 1px solid #ffc107; border-radius: var(--radius-md); padding: var(--space-md);">
+                <div style="display: flex; gap: var(--space-sm); align-items: flex-start;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#856404" stroke-width="2" style="flex-shrink: 0; margin-top: 2px;">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; color: #856404; margin-bottom: 4px;">⚠️ 当前使用 Mock LLM（模拟模式）</div>
+                        <div style="font-size: 0.8125rem; color: #856404;">只能生成 README 文档，无法生成真实代码。<a href="#" id="configureLlmBtn" style="color: #856404; text-decoration: underline; font-weight: 500;">点击此处配置真实 LLM</a></div>
+                    </div>
+                    <button id="closeMockWarning" style="background: none; border: none; color: #856404; cursor: pointer; font-size: 1.25rem; padding: 0; line-height: 1;">&times;</button>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <textarea id="chatInput" class="chat-input" placeholder="描述你想开发或修改的功能...&#10;&#10;例如：&#10;- 添加用户登录功能&#10;- 把首页背景改成蓝色&#10;- 修复导航栏在移动端的显示问题"></textarea>
+                <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-sm);">
+                    <button class="btn btn-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                        </svg>
+                    </button>
+                    <button class="btn btn-primary" id="sendBtn" style="flex: 1;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        发送
+                    </button>
+                </div>
+            </div>
+            </div>
+
+            <!-- Plan Panel -->
+            <div class="panel plan-panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5l5 5v11a2 2 0 01-2 2z" />
+                        </svg>
+                        计划确认
+                    </div>
+                </div>
+                <div class="plan-content">
+                    <div class="plan-status-badge" id="planStatusText">暂无计划</div>
+                    <div class="plan-summary" id="planSummary">请先在对话控制台输入需求生成计划。</div>
+                    <div class="plan-section" id="planHighlights"></div>
+                    <div class="plan-section" id="planTasks"></div>
+                    <div class="plan-section" id="planQuestions"></div>
+                    <div class="plan-section" id="planAssumptions"></div>
+                    <div class="plan-section" id="planRisks"></div>
+                    <details class="plan-raw" id="planRaw">
+                        <summary>查看原始 JSON</summary>
+                        <pre class="plan-pre" id="planContent">暂无计划</pre>
+                    </details>
+                    <div class="plan-actions">
+                        <button class="btn btn-primary" id="confirmPlanBtn" disabled>确认计划并执行</button>
+                        <button class="btn btn-secondary" id="regenPlanBtn" disabled>重新生成计划</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-column">
+            <!-- Right Top: Monitoring -->
+            <div class="panel monitoring-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    执行监控
+                </div>
+            </div>
+
+            <div class="monitoring-content">
+                <div class="stat-grid">
+                    <div class="stat-item">
+                        <div class="stat-value" id="statProgress">0%</div>
+                        <div class="stat-label">任务进度</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="statTokens">0</div>
+                        <div class="stat-label">Tokens</div>
+                    </div>
+                </div>
+
+                <div class="progress-section">
+                    <div class="progress-header">
+                        <span>整体进度</span>
+                        <span id="progressText">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="phase-list" id="phaseList">
+                    <div class="phase-item">
+                        <span class="phase-name">等待开始...</span>
+                        <span class="phase-time">-</span>
+                    </div>
+                </div>
+            </div>
+            </div>
+
+            <!-- Right Top: Console -->
+            <div class="panel console-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 12H9m11 0v3m0 0h3m-3-3v-3m-6 3h3" />
+                    </svg>
+                    实时日志
+                </div>
+                <div style="display: flex; align-items: center; gap: var(--space-sm);">
+                    <div class="panel-tabs">
+                        <button class="tab-btn active" id="tabLogs">日志</button>
+                        <button class="tab-btn" id="tabFiles">文件</button>
+                    </div>
+                    <button class="btn btn-icon" id="clearConsoleBtn" style="padding: var(--space-xs);">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 011-1h2a1 1 0 011 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="console-content" id="consoleContent">
+                <div class="console-line">
+                    <span class="console-timestamp">--:--:--</span>
+                    <span class="console-message">等待任务开始...</span>
+                </div>
+            </div>
+            <div class="file-browser" id="fileBrowser">
+                <div class="file-toolbar">
+                    <button class="btn btn-secondary btn-icon" id="fileUpBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+                    <span id="filePathText">/</span>
+                    <button class="btn btn-secondary btn-icon" id="refreshFilesBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="file-split">
+                    <div class="file-list" id="fileList">加载中...</div>
+                    <pre class="file-preview" id="filePreview">选择文件查看内容</pre>
+                </div>
+            </div>
+            </div>
+
+            <!-- Bottom: Preview -->
+            <div class="panel preview-panel">
+            <div class="preview-toolbar">
+                <div class="preview-url">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102 1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                    </svg>
+                    <span id="previewUrlText">未部署</span>
+                </div>
+                <div style="display: flex; gap: var(--space-sm);">
+                    <button class="btn btn-secondary btn-icon" id="refreshPreviewBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                    <button class="btn btn-secondary btn-icon" id="openNewTabBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div class="preview-content">
+                <iframe id="previewIframe" class="preview-iframe" style="display: none;"></iframe>
+                <div id="previewPlaceholder" class="preview-placeholder">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <div style="margin-top: var(--space-sm);">应用未部署</div>
+                    <div style="font-size: 0.8125rem; color: var(--text-muted); max-width: 300px;">在对话控制台输入需求，AI 会自动生成并部署应用</div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get project ID from URL
+        const pathParts = window.location.pathname.split('/');
+        const projectId = pathParts[pathParts.length - 1];
+
+        // DOM Elements
+        const projectName = document.getElementById('projectName');
+        const editNameBtn = document.getElementById('editNameBtn');
+        const projectStatus = document.getElementById('projectStatus');
+        const connectionText = document.getElementById('connectionText');
+        const connectionBadge = document.querySelector('.connection-badge');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const consoleContent = document.getElementById('consoleContent');
+        const clearConsoleBtn = document.getElementById('clearConsoleBtn');
+        const previewIframe = document.getElementById('previewIframe');
+        const previewPlaceholder = document.getElementById('previewPlaceholder');
+        const previewUrlText = document.getElementById('previewUrlText');
+        const refreshPreviewBtn = document.getElementById('refreshPreviewBtn');
+        const openNewTabBtn = document.getElementById('openNewTabBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const tabLogs = document.getElementById('tabLogs');
+        const tabFiles = document.getElementById('tabFiles');
+        const fileBrowser = document.getElementById('fileBrowser');
+        const fileList = document.getElementById('fileList');
+        const filePreview = document.getElementById('filePreview');
+        const filePathText = document.getElementById('filePathText');
+        const fileUpBtn = document.getElementById('fileUpBtn');
+        const refreshFilesBtn = document.getElementById('refreshFilesBtn');
+        const planContent = document.getElementById('planContent');
+        const planStatusText = document.getElementById('planStatusText');
+        const planSummary = document.getElementById('planSummary');
+        const planHighlights = document.getElementById('planHighlights');
+        const planTasks = document.getElementById('planTasks');
+        const planQuestions = document.getElementById('planQuestions');
+        const planAssumptions = document.getElementById('planAssumptions');
+        const planRisks = document.getElementById('planRisks');
+        const planRaw = document.getElementById('planRaw');
+        const confirmPlanBtn = document.getElementById('confirmPlanBtn');
+        const regenPlanBtn = document.getElementById('regenPlanBtn');
+
+        // 验证关键 DOM 元素
+        console.log('[DEBUG] === DOM 元素验证 ===');
+        console.log('[DEBUG] projectName:', projectName);
+        console.log('[DEBUG] editNameBtn:', editNameBtn);
+        console.log('[DEBUG] sendBtn:', sendBtn);
+        console.log('[DEBUG] chatInput:', chatInput);
+        console.log('[DEBUG] projectId:', projectId);
+        console.log('[DEBUG] ===================');
+
+        // 项目数据
+        let projectData = null;
+        let currentPlan = null;
+        let planStatus = 'none';
+        let lastRequirement = '';
+        let lastIntent = 'create';
+        let currentFilePath = '';
+        let fileListLoaded = false;
+
+        // Stats elements
+        const statProgress = document.getElementById('statProgress');
+        const statTokens = document.getElementById('statTokens');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const phaseList = document.getElementById('phaseList');
+
+        // WebSocket connection
+        let ws = null;
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/project/${projectId}`);
+
+            ws.onopen = () => {
+                connectionText.textContent = '已连接';
+                connectionBadge.querySelector('.status-dot')?.style.setProperty('background', 'var(--color-success)');
+            };
+
+            ws.onmessage = (event) => {
+                console.log('[DEBUG] WebSocket onmessage 原始数据:', event.data);
+                const msg = JSON.parse(event.data);
+                console.log('[DEBUG] WebSocket 解析后的消息:', msg);
+                handleMessage(msg);
+            };
+
+            ws.onclose = () => {
+                connectionText.textContent = '已断开';
+                setTimeout(connectWebSocket, 3000);
+            };
+        }
+
+        function showTab(tab) {
+            const isLogs = tab === 'logs';
+            consoleContent.style.display = isLogs ? 'block' : 'none';
+            fileBrowser.style.display = isLogs ? 'none' : 'flex';
+            tabLogs.classList.toggle('active', isLogs);
+            tabFiles.classList.toggle('active', !isLogs);
+            clearConsoleBtn.style.display = isLogs ? 'inline-flex' : 'none';
+            if (!isLogs && !fileListLoaded) {
+                loadFileTree('');
+            }
+        }
+
+        tabLogs.addEventListener('click', () => showTab('logs'));
+        tabFiles.addEventListener('click', () => showTab('files'));
+
+        async function loadFileTree(path) {
+            try {
+                const response = await fetch(`/api/projects/${projectId}/files?path=${encodeURIComponent(path || '')}`);
+                if (!response.ok) {
+                    fileList.textContent = '无法加载文件列表';
+                    return;
+                }
+                const data = await response.json();
+                currentFilePath = data.path || '';
+                filePathText.textContent = currentFilePath ? `/${currentFilePath}` : '/';
+                renderFileList(data.entries || []);
+                fileListLoaded = true;
+            } catch (e) {
+                fileList.textContent = '加载失败';
+            }
+        }
+
+        function joinPath(base, name) {
+            if (!base) return name;
+            return `${base}/${name}`;
+        }
+
+        function renderFileList(entries) {
+            if (!entries.length) {
+                fileList.textContent = '目录为空';
+                return;
+            }
+            fileList.innerHTML = entries.map(entry => {
+                const icon = entry.type === 'dir' ? '📁' : '📄';
+                return `<div class="file-item ${entry.type}" data-name="${entry.name}" data-type="${entry.type}">${icon} ${entry.name}</div>`;
+            }).join('');
+
+            fileList.querySelectorAll('.file-item').forEach(item => {
+                item.addEventListener('click', async () => {
+                    const name = item.getAttribute('data-name');
+                    const type = item.getAttribute('data-type');
+                    if (type === 'dir') {
+                        await loadFileTree(joinPath(currentFilePath, name));
+                    } else {
+                        await loadFileContent(joinPath(currentFilePath, name));
+                    }
+                });
+            });
+        }
+
+        async function loadFileContent(path) {
+            filePreview.textContent = '加载中...';
+            try {
+                const response = await fetch(`/api/projects/${projectId}/file?path=${encodeURIComponent(path)}`);
+                if (!response.ok) {
+                    filePreview.textContent = '无法读取文件';
+                    return;
+                }
+                const data = await response.json();
+                const suffix = data.truncated ? '\\n\\n[内容过大，已截断显示]' : '';
+                filePreview.textContent = data.content + suffix;
+            } catch (e) {
+                filePreview.textContent = '读取失败';
+            }
+        }
+
+        fileUpBtn.addEventListener('click', async () => {
+            if (!currentFilePath) {
+                return;
+            }
+            const parts = currentFilePath.split('/');
+            parts.pop();
+            await loadFileTree(parts.join('/'));
+        });
+
+        refreshFilesBtn.addEventListener('click', async () => {
+            await loadFileTree(currentFilePath);
+        });
+
+        confirmPlanBtn.addEventListener('click', () => {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('WebSocket 未连接');
+                return;
+            }
+            confirmPlanBtn.disabled = true;
+            ws.send(JSON.stringify({ action: 'confirm_plan' }));
+        });
+
+        regenPlanBtn.addEventListener('click', () => {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('WebSocket 未连接');
+                return;
+            }
+            const requirement = lastRequirement || (projectData && projectData.requirement) || chatInput.value.trim();
+            if (!requirement) {
+                alert('请先输入需求后再生成计划');
+                return;
+            }
+            ws.send(JSON.stringify({ action: 'generate_plan', requirement, intent: lastIntent || 'create' }));
+        });
+
+        // Handle WebSocket messages
+        function handleMessage(msg) {
+            console.log('[DEBUG] WebSocket 收到消息:', msg.type, msg);
+
+            switch (msg.type) {
+                case 'project_info':
+                    console.log('[DEBUG] 处理 project_info');
+                    updateProjectInfo(msg.data);
+                    break;
+                case 'message':
+                    console.log('[DEBUG] 处理 message:', msg.role, msg.content);
+                    addMessage(msg.role, msg.content);
+                    break;
+                case 'log':
+                    console.log('[DEBUG] 处理 log:', msg.data);
+                    addLogLine(msg.data, msg.timestamp, msg.level);
+                    break;
+                case 'metrics':
+                    console.log('[DEBUG] 处理 metrics:', msg.event, msg.data);
+                    handleMetrics(msg.event, msg.data);
+                    break;
+                case 'plan_ready':
+                    console.log('[DEBUG] 处理 plan_ready');
+                    renderPlan(msg.data.plan, msg.data.plan_status || 'pending');
+                    break;
+                case 'plan_status':
+                    console.log('[DEBUG] 处理 plan_status');
+                    updatePlanStatus(msg.data.plan_status || 'none');
+                    break;
+                case 'progress':
+                    console.log('[DEBUG] 处理 progress:', msg);
+                    // 旧格式的进度消息，转换为日志
+                    addLogLine(`${msg.step || ''}: ${msg.data}`, msg.timestamp, 'info');
+                    break;
+                case 'deploy_success':
+                    console.log('[DEBUG] 处理 deploy_success');
+                    // 检查是否是全栈项目
+                    if (msg.fullstack) {
+                        // 全栈项目：显示前端和后端分别
+                        showFullstackPreview(msg.frontend_url, msg.frontend_port, msg.backend_url, msg.backend_port);
+                        addMessage('assistant', `✅ 全栈应用部署成功！\n🌐 前端: http://localhost:${msg.frontend_port}\n📡 后端 API: http://localhost:${msg.backend_port}`);
+                    } else {
+                        // 单体应用：判断是前端还是后端
+                        const appKind = msg.app_kind;
+                        const isFrontend = shouldTreatAsFrontend(appKind, msg.url, msg.port);
+                        if (isFrontend) {
+                            // 前端项目：用 iframe 显示
+                            showPreview(msg.url, msg.port);
+                            addMessage('assistant', `✅ 前端应用已部署成功！\n🌐 访问地址: http://localhost:${msg.port}`);
+                        } else {
+                            // 后端项目：只显示 API 地址，不用 iframe
+                            showBackendPreview(msg.url, msg.port);
+                            addMessage('assistant', `✅ 后端 API 已部署成功！\n📡 API 地址: http://localhost:${msg.port}\n💡 提示：使用 API 工具（如 Postman）或前端应用访问此端口`);
+                        }
+                    }
+                    break;
+                case 'deploy_error':
+                    console.log('[DEBUG] 处理 deploy_error');
+                    addMessage('assistant', `❌ 部署失败: ${msg.error}`);
+                    break;
+                case 'pong':
+                    console.log('[DEBUG] 收到 pong');
+                    break;
+                case 'error':
+                    console.log('[DEBUG] 处理 error:', msg.data);
+                    addMessage('assistant', `❌ ${msg.data}`);
+                    addLogLine(`错误: ${msg.data}`, msg.timestamp, 'error');
+                    break;
+                default:
+                    console.log('[DEBUG] 未知消息类型:', msg.type, msg);
+            }
+        }
+
+        // Update project info
+        function updateProjectInfo(data) {
+            projectName.textContent = data.name || '项目';
+            projectStatus.className = `project-status ${data.status || 'paused'}`;
+            projectStatus.textContent = {
+                'running': '运行中',
+                'completed': '已完成',
+                'failed': '失败',
+                'paused': '已暂停'
+            }[data.status] || '未知';
+
+            if (data.plan_status) {
+                updatePlanStatus(data.plan_status);
+            }
+        }
+
+        function updatePlanStatus(status) {
+            planStatus = status || 'none';
+            const map = {
+                'none': '暂无计划',
+                'pending': '待确认',
+                'approved': '已确认',
+                'rejected': '已驳回'
+            };
+            planStatusText.textContent = map[planStatus] || planStatus;
+
+            const canConfirm = planStatus === 'pending';
+            confirmPlanBtn.disabled = !canConfirm;
+            regenPlanBtn.disabled = planStatus === 'none';
+        }
+
+        function escapeHtml(value) {
+            const str = String(value ?? '');
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderBulletSection(el, title, items) {
+            if (!el) return;
+            const list = Array.isArray(items) ? items : [];
+            if (!list.length) {
+                el.innerHTML = `<div class="plan-section-title">${escapeHtml(title)}</div><div class="plan-empty">无</div>`;
+                return;
+            }
+            const html = list.map(item => `<li class="plan-item">${escapeHtml(item)}</li>`).join('');
+            el.innerHTML = `<div class="plan-section-title">${escapeHtml(title)}</div><ul class="plan-list">${html}</ul>`;
+        }
+
+        function renderPlanHighlights(plan) {
+            if (!planHighlights) return;
+            const analysis = plan.project_analysis || {};
+            const arch = plan.architecture || {};
+            const tech = (analysis.tech_stack_recommendation || {});
+
+            const items = [];
+            if (analysis.summary) items.push({ label: '摘要', value: analysis.summary });
+            if (Array.isArray(analysis.key_features) && analysis.key_features.length) {
+                items.push({ label: '关键功能', value: analysis.key_features.join('、') });
+            }
+            const techText = [
+                tech.backend ? `后端 ${tech.backend}` : null,
+                tech.frontend ? `前端 ${tech.frontend}` : null,
+                tech.storage ? `存储 ${tech.storage}` : null
+            ].filter(Boolean).join(' / ');
+            if (techText) items.push({ label: '技术栈', value: techText });
+            if (arch.pattern) items.push({ label: '架构', value: arch.pattern });
+            if (Array.isArray(arch.components) && arch.components.length) {
+                items.push({ label: '组件', value: arch.components.join('、') });
+            }
+
+            if (!items.length) {
+                planHighlights.innerHTML = `<div class="plan-section-title">概览</div><div class="plan-empty">暂无概览信息</div>`;
+                return;
+            }
+
+            const html = items.map(item => {
+                return `<div class="plan-item"><strong>${escapeHtml(item.label)}：</strong>${escapeHtml(item.value)}</div>`;
+            }).join('');
+            planHighlights.innerHTML = `<div class="plan-section-title">概览</div>${html}`;
+        }
+
+        function renderPlanTasks(tasks) {
+            if (!planTasks) return;
+            const list = Array.isArray(tasks) ? tasks : [];
+            if (!list.length) {
+                planTasks.innerHTML = `<div class="plan-section-title">任务列表</div><div class="plan-empty">暂无任务</div>`;
+                return;
+            }
+
+            const limited = list.slice(0, 12);
+            const html = limited.map(task => {
+                const id = escapeHtml(task.id || '');
+                const title = escapeHtml(task.title || '未命名任务');
+                const type = escapeHtml(task.type || task.task_type || '');
+                const deps = Array.isArray(task.dependencies) && task.dependencies.length
+                    ? escapeHtml(task.dependencies.join(', '))
+                    : '无';
+                const outputs = Array.isArray(task.output_files) && task.output_files.length
+                    ? escapeHtml(task.output_files.join(', '))
+                    : '无';
+                const criteria = Array.isArray(task.acceptance_criteria) && task.acceptance_criteria.length
+                    ? escapeHtml(task.acceptance_criteria.join('；'))
+                    : '无';
+                const hours = task.est_hours ? ` | 预计 ${escapeHtml(task.est_hours)}h` : '';
+
+                return `
+                    <div class="plan-task">
+                        <div class="plan-task-title">${id ? `[${id}] ` : ''}${title}</div>
+                        <div class="plan-meta">类型: ${type || '未知'}${hours} | 依赖: ${deps}</div>
+                        <div class="plan-meta">输出: ${outputs}</div>
+                        <div class="plan-meta">验收: ${criteria}</div>
+                    </div>
+                `;
+            }).join('');
+
+            const more = list.length > limited.length
+                ? `<div class="plan-empty">仅显示前 ${limited.length} 个任务，完整内容见 JSON。</div>`
+                : '';
+            planTasks.innerHTML = `<div class="plan-section-title">任务列表</div>${html}${more}`;
+        }
+
+        function renderPlan(plan, status) {
+            if (!plan) {
+                currentPlan = null;
+                planSummary.textContent = '暂无计划，请先生成计划。';
+                planContent.textContent = '暂无计划';
+                planHighlights.innerHTML = '';
+                planTasks.innerHTML = '';
+                planQuestions.innerHTML = '';
+                planAssumptions.innerHTML = '';
+                planRisks.innerHTML = '';
+                updatePlanStatus('none');
+                return;
+            }
+
+            currentPlan = plan;
+            const displayPlan = { ...plan };
+            if (displayPlan._meta) {
+                lastRequirement = displayPlan._meta.requirement || lastRequirement;
+                lastIntent = displayPlan._meta.intent || lastIntent;
+                delete displayPlan._meta;
+            }
+
+            const tasks = Array.isArray(displayPlan.tasks) ? displayPlan.tasks : [];
+            const questions = Array.isArray(displayPlan.open_questions) ? displayPlan.open_questions : [];
+            const assumptions = Array.isArray(displayPlan.assumptions) ? displayPlan.assumptions : [];
+            const risks = Array.isArray(displayPlan.risks) ? displayPlan.risks : [];
+            const needsClarify = !!displayPlan.needs_clarification;
+            planSummary.textContent = `任务数: ${tasks.length} | 澄清问题: ${questions.length} | ${needsClarify ? '需要澄清' : '可执行'}`;
+            planContent.textContent = JSON.stringify(displayPlan, null, 2);
+            renderPlanHighlights(displayPlan);
+            renderPlanTasks(tasks);
+            renderBulletSection(planQuestions, '澄清问题', questions);
+            renderBulletSection(planAssumptions, '假设', assumptions);
+            renderBulletSection(planRisks, '风险', risks);
+            updatePlanStatus(status || 'pending');
+        }
+
+        // Handle metrics
+        // 累积的阶段数据
+        let allPhases = {};
+
+        function handleMetrics(eventType, data) {
+            console.log('[DEBUG] handleMetrics:', eventType, data);
+
+            switch (eventType) {
+                case 'phase_start':
+                    // 标记阶段开始
+                    const phase = data.phase;
+                    if (!allPhases[phase]) {
+                        allPhases[phase] = { duration: 0, status: 'running' };
+                    } else {
+                        allPhases[phase].status = 'running';
+                    }
+                    updatePhaseList(allPhases);
+                    break;
+                case 'phase_complete':
+                    // 更新阶段完成时间
+                    // 后端发送格式: {"phases": {"planning": {"duration": 1.23}}}
+                    if (data.phases) {
+                        Object.entries(data.phases).forEach(([name, info]) => {
+                            if (allPhases[name]) {
+                                allPhases[name].duration = info.duration;
+                                allPhases[name].status = 'completed';
+                            } else {
+                                allPhases[name] = { duration: info.duration, status: 'completed' };
+                            }
+                        });
+                        updatePhaseList(allPhases);
+                    }
+                    break;
+                case 'token_update':
+                    if (data.tokens) {
+                        statTokens.textContent = formatNumber(data.tokens.total_tokens || data.tokens.prompt_tokens + data.tokens.completion_tokens || 0);
+                    }
+                    break;
+                case 'total_tasks':
+                    // 更新总任务数
+                    if (data.total !== undefined) {
+                        totalTasks = data.total;
+                        updateProgress();
+                    }
+                    break;
+                case 'task_complete':
+                    // 任务完成，更新进度
+                    // 后端发送格式: {"task_id": "...", "status": "...", "progress": {"total_tasks": 10, "completed_tasks": 5}}
+                    if (data.progress) {
+                        if (data.progress.total_tasks !== undefined) {
+                            totalTasks = data.progress.total_tasks;
+                        }
+                        if (data.progress.completed_tasks !== undefined) {
+                            completedTasks = data.progress.completed_tasks;
+                        }
+                        if (data.progress.percentage !== undefined) {
+                            statProgress.textContent = `${data.progress.percentage}%`;
+                            progressBar.style.width = `${data.progress.percentage}%`;
+                            progressText.textContent = `${data.progress.percentage}%`;
+                        }
+                        updateProgress();
+                    }
+                    break;
+                case 'final_metrics':
+                    // 最终指标更新
+                    if (data.phases) {
+                        // 合并阶段数据，保持状态
+                        Object.entries(data.phases).forEach(([name, info]) => {
+                            if (allPhases[name]) {
+                                allPhases[name].duration = info.duration || 0;
+                                allPhases[name].status = 'completed';
+                            } else {
+                                allPhases[name] = { duration: info.duration || 0, status: 'completed' };
+                            }
+                        });
+                        updatePhaseList(allPhases);
+                    }
+                    if (data.tokens) {
+                        statTokens.textContent = formatNumber(data.tokens.total_tokens || 0);
+                    }
+                    if (data.progress) {
+                        const pct = data.progress.percentage || 100;
+                        statProgress.textContent = `${pct}%`;
+                        progressBar.style.width = `${pct}%`;
+                        progressText.textContent = `${pct}%`;
+                    }
+                    break;
+            }
+        }
+
+        // 进度跟踪
+        let totalTasks = 0;
+        let completedTasks = 0;
+
+        function updateProgress() {
+            if (totalTasks > 0) {
+                const pct = Math.round((completedTasks / totalTasks) * 100);
+                statProgress.textContent = `${pct}%`;
+                progressBar.style.width = `${pct}%`;
+                progressText.textContent = `${pct}%`;
+            }
+        }
+
+        // Update phase list
+        function updatePhaseList(phases) {
+            phaseList.innerHTML = Object.entries(phases).map(([name, data]) => `
+                <div class="phase-item ${data.status || ''}">
+                    <span class="phase-name">${name}</span>
+                    <span class="phase-time">${data.duration ? data.duration.toFixed(2) + 's' : '...'}</span>
+                </div>
+            `).join('');
+        }
+
+        // Add message to chat
+        function addMessage(role, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role === 'user' ? 'user' : 'assistant'}`;
+
+            const avatar = role === 'user' ? '👤' : 'AI';
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">
+                    <div class="message-bubble">${escapeHtml(content)}</div>
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // 保存到 localStorage
+            saveChatHistory();
+        }
+
+        // 保存聊天历史到 localStorage
+        function saveChatHistory() {
+            const messages = [];
+            chatMessages.querySelectorAll('.message').forEach(msgDiv => {
+                const role = msgDiv.classList.contains('user') ? 'user' : 'assistant';
+                const content = msgDiv.querySelector('.message-bubble')?.textContent || '';
+                if (content) {
+                    messages.push({ role, content });
+                }
+            });
+            localStorage.setItem(`chat_history_${projectId}`, JSON.stringify(messages));
+        }
+
+        // 从 localStorage 恢复聊天历史
+        function restoreChatHistory() {
+            const saved = localStorage.getItem(`chat_history_${projectId}`);
+            if (saved) {
+                try {
+                    const messages = JSON.parse(saved);
+                    messages.forEach(msg => {
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = `message ${msg.role === 'user' ? 'user' : 'assistant'}`;
+                        const avatar = msg.role === 'user' ? '👤' : 'AI';
+                        messageDiv.innerHTML = `
+                            <div class="message-avatar">${avatar}</div>
+                            <div class="message-content">
+                                <div class="message-bubble">${escapeHtml(msg.content)}</div>
+                            </div>
+                        `;
+                        chatMessages.appendChild(messageDiv);
+                    });
+                    if (messages.length > 0) {
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }
+                } catch (e) {
+                    console.error('恢复聊天历史失败:', e);
+                }
+            }
+        }
+
+        // 加载项目指标
+        async function loadProjectMetrics() {
+            try {
+                const response = await fetch(`/api/projects/${projectId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    projectData = data;  // 保存项目数据
+
+                    // 设置项目名称
+                    if (data.name) {
+                        projectName.textContent = data.name;
+                    }
+
+                    // 更新项目状态
+                    if (data.status) {
+                        projectStatus.className = `project-status ${data.status}`;
+                        projectStatus.textContent = {
+                            'running': '运行中',
+                            'completed': '已完成',
+                            'failed': '失败',
+                            'paused': '已暂停'
+                        }[data.status] || '未知';
+                    }
+
+                    // 同步项目配置到前端配置
+                    if (data.config) {
+                        llmConfig = { ...llmConfig, ...data.config };
+                        localStorage.setItem('llmConfig', JSON.stringify(llmConfig));
+                    }
+
+                    if (data.metrics) {
+                        // 恢复 token 统计
+                        if (data.metrics.tokens) {
+                            statTokens.textContent = formatNumber(data.metrics.tokens.total_tokens || 0);
+                        }
+                        // 恢复阶段列表
+                        if (data.metrics.phases) {
+                            Object.entries(data.metrics.phases).forEach(([name, phaseData]) => {
+                                allPhases[name] = {
+                                    duration: phaseData.duration_seconds || phaseData.duration || 0,
+                                    status: 'completed'
+                                };
+                            });
+                            updatePhaseList(allPhases);
+                        }
+                        // 恢复进度
+                        if (data.progress_percentage) {
+                            statProgress.textContent = `${data.progress_percentage}%`;
+                            progressBar.style.width = `${data.progress_percentage}%`;
+                            progressText.textContent = `${data.progress_percentage}%`;
+                        }
+                    }
+
+                    if (data.plan) {
+                        renderPlan(data.plan, data.plan_status || 'pending');
+                    } else {
+                        updatePlanStatus(data.plan_status || 'none');
+                    }
+                    if (data.requirement) {
+                        lastRequirement = data.requirement;
+                    }
+                    // 恢复容器信息（如果有运行中的容器）
+                    if (data.port) {
+                        const appKind = data.app_kind;
+                        const isFrontend = shouldTreatAsFrontend(appKind, data.url, data.port);
+                        if (isFrontend) {
+                            showPreview(data.url, data.port);
+                        } else {
+                            showBackendPreview(data.url || `http://localhost:${data.port}`, data.port);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.error('加载项目指标失败:', e);
+            }
+        }
+
+        function normalizeLogLevel(level) {
+            if (!level) {
+                return 'info';
+            }
+            const value = level.toString().toLowerCase();
+            if (value === 'warn') {
+                return 'warning';
+            }
+            if (value === 'critical') {
+                return 'error';
+            }
+            return ['debug', 'info', 'warning', 'error'].includes(value) ? value : 'info';
+        }
+
+        function detectLogLevel(message, explicitLevel) {
+            if (explicitLevel) {
+                return normalizeLogLevel(explicitLevel);
+            }
+            if (!message) {
+                return 'info';
+            }
+            const match = message.match(/^\[(debug|info|warn|warning|error|critical)\]/i);
+            if (match) {
+                return normalizeLogLevel(match[1]);
+            }
+            if (/错误|失败/.test(message)) {
+                return 'error';
+            }
+            if (/警告/.test(message)) {
+                return 'warning';
+            }
+            return 'info';
+        }
+
+        // Add log line
+        function addLogLine(message, timestamp, level) {
+            console.log('[DEBUG] addLogLine 被调用:', message);
+            console.log('[DEBUG] consoleContent:', consoleContent);
+
+            const line = document.createElement('div');
+            const resolvedLevel = detectLogLevel(message, level);
+            line.className = `console-line ${resolvedLevel}`;
+
+            const time = timestamp ? new Date(timestamp).toLocaleTimeString() : new Date().toLocaleTimeString();
+
+            line.innerHTML = `
+                <span class="console-timestamp">${time}</span>
+                <span class="console-message">${escapeHtml(message)}</span>
+            `;
+
+            consoleContent.appendChild(line);
+            consoleContent.scrollTop = consoleContent.scrollHeight;
+            console.log('[DEBUG] 日志行已添加，当前日志数量:', consoleContent.children.length);
+        }
+
+        function normalizePreviewUrl(url, port) {
+            if (url && typeof url === 'string') {
+                return url;
+            }
+            if (port) {
+                return `http://localhost:${port}`;
+            }
+            return '';
+        }
+
+        function shouldTreatAsFrontend(appKind, url, port) {
+            if (appKind === 'frontend') {
+                return true;
+            }
+            if (appKind === 'backend') {
+                return false;
+            }
+            if (port === 12000) {
+                return true;
+            }
+            if (url && /:(3000|5173|4173|12000)(\/|$)/.test(url)) {
+                return true;
+            }
+            return false;
+        }
+
+        // Show preview (前端项目)
+        function showPreview(url, port) {
+            const targetUrl = normalizePreviewUrl(url, port);
+            previewUrlText.textContent = targetUrl || (port ? `http://localhost:${port}` : '未部署');
+
+            previewIframe.src = targetUrl;
+            previewIframe.style.display = 'block';
+            previewPlaceholder.style.display = 'none';
+        }
+
+        // Show backend preview (后端项目 - 不使用 iframe)
+        function showBackendPreview(url, port) {
+            previewUrlText.textContent = `API: http://localhost:${port}`;
+
+            // 后端项目不使用 iframe，只显示 API 信息
+            previewIframe.style.display = 'none';
+            previewPlaceholder.style.display = 'flex';
+            previewPlaceholder.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="width: 48px; height: 48px; margin-bottom: var(--space-md); opacity: 0.3;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12h14"/>
+                </svg>
+                <div style="margin-top: var(--space-sm); font-size: 1.125rem; font-weight: 600;">后端 API 已部署</div>
+                <div style="font-size: 0.875rem; color: var(--text-muted); max-width: 350px;">
+                    API 地址: <a href="http://localhost:${port}" target="_blank" style="color: var(--color-primary);">http://localhost:${port}</a>
+                </div>
+                <div style="margin-top: var(--space-sm); font-size: 0.8125rem; color: var(--text-muted);">
+                    💡 使用 API 工具（Postman）或前端应用访问此 API
+                </div>
+            `;
+        }
+
+        // Show fullstack preview (全栈项目 - 分别显示前端和后端)
+        function showFullstackPreview(frontendUrl, frontendPort, backendUrl, backendPort) {
+            previewUrlText.textContent = `前端: ${frontendPort} | 后端API: ${backendPort}`;
+
+            // iframe 只显示前端
+            const targetUrl = normalizePreviewUrl(frontendUrl, frontendPort);
+            previewIframe.src = targetUrl;
+            previewIframe.style.display = 'block';
+            previewPlaceholder.style.display = 'none';
+        }
+
+        // Hide preview
+        function hidePreview() {
+            previewIframe.style.display = 'none';
+            previewPlaceholder.style.display = 'flex';
+            previewUrlText.textContent = '未部署';
+            previewPlaceholder.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                <div style="margin-top: var(--space-sm);">应用未部署</div>
+                <div style="font-size: 0.8125rem; color: var(--text-muted); max-width: 300px;">在对话控制台输入需求，AI 会自动生成并部署应用</div>
+            `;
+        }
+
+        // Send message
+        function sendMessage() {
+            console.log('[DEBUG] ===== sendMessage 开始 =====');
+            const content = chatInput.value.trim();
+            console.log('[DEBUG] 聊天内容:', content);
+            if (!content) {
+                console.log('[DEBUG] 内容为空，退出');
+                return;
+            }
+            lastRequirement = content;
+
+            console.log('[DEBUG] ws:', ws, 'readyState:', ws ? ws.readyState : 'null');
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                console.log('[DEBUG] WebSocket 未连接');
+                alert('WebSocket 未连接');
+                return;
+            }
+
+            // 检查是否使用 Mock LLM
+            const llmType = llmConfig.llm_type || 'mock';
+            console.log('[DEBUG] LLM 类型:', llmType);
+            if (llmType === 'mock') {
+                console.log('[DEBUG] 检测到 Mock LLM，弹出确认对话框');
+                const confirmed = confirm(
+                    '⚠️ 警告：当前使用 Mock LLM（模拟模式）\n\n' +
+                    'Mock 模式只能生成 README 文档，无法生成真实代码！\n\n' +
+                    '点击"确定"继续使用 Mock 模式\n' +
+                    '点击"取消"配置真实 LLM'
+                );
+                console.log('[DEBUG] 用户选择:', confirmed);
+                if (!confirmed) {
+                    console.log('[DEBUG] 用户取消，打开设置');
+                    settingsBtn.click();
+                    return;
+                }
+            }
+
+            // Add user message
+            console.log('[DEBUG] 添加用户消息到界面');
+            addMessage('user', content);
+            chatInput.value = '';
+
+            // Send to server
+            const message = JSON.stringify({
+                action: 'chat',
+                content: content
+            });
+            console.log('[DEBUG] 发送消息到服务器:', message);
+            ws.send(message);
+            console.log('[DEBUG] ===== sendMessage 结束 =====');
+        }
+
+        // Format number
+        function formatNumber(num) {
+            return num.toLocaleString();
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', () => {
+            console.log('[DEBUG] sendBtn 被点击');
+            sendMessage();
+        });
+
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                console.log('[DEBUG] chatInput 按 Enter 键');
+                sendMessage();
+            }
+        });
+
+        clearConsoleBtn.addEventListener('click', () => {
+            consoleContent.innerHTML = '';
+        });
+
+        refreshPreviewBtn.addEventListener('click', () => {
+            if (previewIframe.src) {
+                previewIframe.src = previewIframe.src;
+            }
+        });
+
+        openNewTabBtn.addEventListener('click', () => {
+            if (previewIframe.src) {
+                window.open(previewIframe.src, '_blank');
+            }
+        });
+
+        // 编辑项目名称功能
+        let isEditingName = false;
+        let originalName = '';
+
+        function startEditName() {
+            console.log('[DEBUG] startEditName 被调用');
+            console.log('[DEBUG] isEditingName:', isEditingName);
+            console.log('[DEBUG] projectName:', projectName);
+            console.log('[DEBUG] editNameBtn:', editNameBtn);
+
+            if (isEditingName) {
+                console.log('[DEBUG] 已在编辑中，退出');
+                return;
+            }
+            isEditingName = true;
+            originalName = projectName.textContent;
+            console.log('[DEBUG] originalName:', originalName);
+
+            const titleContainer = projectName.parentElement;
+            const currentName = projectName.textContent;
+
+            // 创建输入框
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentName;
+            input.className = 'project-name-input';
+            input.style.cssText = 'font-size: 1.125rem; font-weight: 600; color: var(--text-primary); background: var(--bg-primary); border: 1px solid var(--color-primary); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-sm); width: 300px;';
+
+            // 创建按钮组
+            const actions = document.createElement('div');
+            actions.className = 'edit-actions';
+            actions.style.cssText = 'display: flex; gap: var(--space-xs); margin-left: var(--space-sm);';
+
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'btn btn-primary';
+            saveBtn.textContent = '保存';
+            saveBtn.style.cssText = 'padding: var(--space-xs) var(--space-sm);';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'btn btn-secondary';
+            cancelBtn.textContent = '取消';
+            cancelBtn.style.cssText = 'padding: var(--space-xs) var(--space-sm);';
+
+            actions.appendChild(saveBtn);
+            actions.appendChild(cancelBtn);
+
+            // 替换原元素
+            titleContainer.replaceChild(input, projectName);
+            titleContainer.insertBefore(actions, editNameBtn);
+            editNameBtn.style.display = 'none';
+
+            input.focus();
+            input.select();
+
+            // 保存
+            const saveName = async () => {
+                console.log('[DEBUG] saveName 被调用');
+                const newName = input.value.trim();
+                console.log('[DEBUG] newName:', newName, 'originalName:', originalName);
+
+                if (newName && newName !== originalName) {
+                    console.log('[DEBUG] 开始发送 PATCH 请求...');
+                    try {
+                        const response = await fetch(`/api/projects/${projectId}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: newName })
+                        });
+
+                        console.log('[DEBUG] PATCH 响应状态:', response.status);
+
+                        if (response.ok) {
+                            console.log('[DEBUG] 更新成功，设置 projectName.textContent');
+                            projectName.textContent = newName;
+                            if (projectData) {
+                                projectData.name = newName;
+                            }
+                            addMessage('assistant', `✅ 项目名称已更新为: ${newName}`);
+                        } else {
+                            console.error('[DEBUG] 更新失败，状态码:', response.status);
+                            throw new Error('更新失败');
+                        }
+                    } catch (error) {
+                        console.error('[DEBUG] 更新项目名称失败:', error);
+                        alert('更新项目名称失败，请重试');
+                    }
+                } else {
+                    console.log('[DEBUG] 名称未改变或为空，直接结束编辑');
+                }
+                console.log('[DEBUG] 调用 endEditName');
+                endEditName();
+            };
+
+            // 取消
+            const cancelEdit = () => {
+                endEditName();
+            };
+
+            // 事件绑定
+            saveBtn.addEventListener('click', saveName);
+            cancelBtn.addEventListener('click', cancelEdit);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    saveName();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    cancelEdit();
+                }
+            });
+
+            // 失去焦点时保存
+            input.addEventListener('blur', () => {
+                // 延迟保存，避免和按钮点击冲突
+                setTimeout(() => {
+                    if (isEditingName) {
+                        saveName();
+                    }
+                }, 200);
+            });
+        }
+
+        function endEditName() {
+            console.log('[DEBUG] endEditName 被调用');
+            console.log('[DEBUG] isEditingName:', isEditingName);
+
+            if (!isEditingName) {
+                console.log('[DEBUG] 不在编辑状态，退出');
+                return;
+            }
+            isEditingName = false;
+
+            const titleContainer = projectName.parentElement;
+            console.log('[DEBUG] titleContainer:', titleContainer);
+
+            const input = titleContainer.querySelector('.project-name-input');
+            const actions = titleContainer.querySelector('.edit-actions');
+            console.log('[DEBUG] input:', input, 'actions:', actions);
+
+            if (input) {
+                console.log('[DEBUG] 移除 input');
+                titleContainer.removeChild(input);
+            }
+            if (actions) {
+                console.log('[DEBUG] 移除 actions');
+                titleContainer.removeChild(actions);
+            }
+
+            // 重新插入 projectName 元素到 editNameBtn 之前
+            console.log('[DEBUG] 重新插入 projectName 到 editNameBtn 之前');
+            console.log('[DEBUG] projectName:', projectName);
+            console.log('[DEBUG] editNameBtn:', editNameBtn);
+            titleContainer.insertBefore(projectName, editNameBtn);
+
+            editNameBtn.style.display = '';
+            console.log('[DEBUG] endEditName 完成');
+        }
+
+        // 点击项目名称编辑
+        projectName.addEventListener('click', () => {
+            console.log('[DEBUG] projectName 被点击');
+            startEditName();
+        });
+
+        editNameBtn.addEventListener('click', () => {
+            console.log('[DEBUG] editNameBtn 被点击');
+            startEditName();
+        });
+
+        // 重启容器按钮
+        restartBtn.addEventListener('click', async () => {
+            if (!projectData || !projectData.name) {
+                alert('项目信息未加载');
+                return;
+            }
+
+            // 从项目名称提取 Docker 项目名称
+            // 项目名称格式类似 "New Project 20260208_194014"
+            // Docker 镜像名称会是 "new-project-20260208-194014"
+            const dockerName = projectData.name
+                .toLowerCase()
+                .replace(/[^a-z0-9\s_-]/g, '')
+                .trim()
+                .replace(/\s+/g, '-')
+                .replace(/_+/g, '-');
+
+            restartBtn.disabled = true;
+            restartBtn.innerHTML = '<div class="spinner"></div> 重启中...';
+
+            try {
+                const response = await fetch(`/api/containers/${dockerName}/rebuild`, {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    // 检查是否是全栈项目
+                    if (data.fullstack) {
+                        showFullstackPreview(data.frontend_url, data.frontend_port, data.backend_url, data.backend_port);
+                        addMessage('assistant', `✅ 容器重启成功！\n🌐 前端: http://localhost:${data.frontend_port}\n📡 后端API: http://localhost:${data.backend_port}`);
+                    } else {
+                        // 判断是前端还是后端
+                        const isFrontend = data.url && (data.url.includes(':3000') || data.url.includes(':5173') || data.url.includes(':4173'));
+                        if (isFrontend) {
+                            showPreview(data.url, data.port);
+                            addMessage('assistant', `✅ 前端容器重启成功！\n🌐 访问地址: http://localhost:${data.port}`);
+                        } else {
+                            showBackendPreview(data.url, data.port);
+                            addMessage('assistant', `✅ 后端 API 重启成功！\n📡 API 地址: http://localhost:${data.port}`);
+                        }
+                    }
+                } else {
+                    const error = await response.json();
+                    addMessage('assistant', `❌ 重启失败: ${error.error || '未知错误'}`);
+                }
+            } catch (error) {
+                console.error('重启失败:', error);
+                addMessage('assistant', `❌ 重启失败: ${error.message}`);
+            } finally {
+                restartBtn.disabled = false;
+                restartBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    重启
+                `;
+            }
+        });
+
+        // 停止容器按钮
+        stopBtn.addEventListener('click', async () => {
+            if (!projectData || !projectData.name) {
+                alert('项目信息未加载');
+                return;
+            }
+
+            if (!confirm('确定要停止容器吗？')) {
+                return;
+            }
+
+            const dockerName = projectData.name
+                .toLowerCase()
+                .replace(/[^a-z0-9\s_-]/g, '')
+                .trim()
+                .replace(/\s+/g, '-')
+                .replace(/_+/g, '-');
+
+            try {
+                const response = await fetch(`/api/containers/${dockerName}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    addMessage('assistant', '✅ 容器已停止');
+                    hidePreview();
+                } else {
+                    const error = await response.json();
+                    addMessage('assistant', `❌ 停止失败: ${error.error || '未知错误'}`);
+                }
+            } catch (error) {
+                console.error('停止失败:', error);
+                addMessage('assistant', `❌ 停止失败: ${error.message}`);
+            }
+        });
+
+        // Settings Modal
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.createElement('div');
+        settingsModal.className = 'modal-overlay';
+        settingsModal.style.cssText = 'display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;';
+        settingsModal.innerHTML = `
+            <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--space-xl); max-width: 500px; width: 90%;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
+                    <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">LLM 设置</h2>
+                    <button class="close-modal" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem;">&times;</button>
+                </div>
+                <div class="form-group" style="margin-bottom: var(--space-md);">
+                    <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">LLM 类型</label>
+                    <select id="settingsLlmType" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        <option value="mock">Mock LLM (测试模式)</option>
+                        <option value="openai">OpenAI GPT</option>
+                        <option value="anthropic">Anthropic Claude</option>
+                        <option value="third_party">第三方 LLM</option>
+                    </select>
+                </div>
+                <div id="openaiSettings" class="settings-panel" style="display: none; margin-bottom: var(--space-md);">
+                    <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">OpenAI API Key</label>
+                    <input type="password" id="settingsOpenaiKey" placeholder="sk-..." style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                </div>
+                <div id="anthropicSettings" class="settings-panel" style="display: none; margin-bottom: var(--space-md);">
+                    <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Anthropic API Key</label>
+                    <input type="password" id="settingsAnthropicKey" placeholder="sk-ant-..." style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                </div>
+                <div id="thirdPartySettings" class="settings-panel" style="display: none;">
+                    <div class="form-group" style="margin-bottom: var(--space-md);">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">API Key</label>
+                        <input type="password" id="settingsThirdPartyKey" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                    </div>
+                    <div class="form-group" style="margin-bottom: var(--space-md);">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Base URL</label>
+                        <input type="text" id="settingsBaseUrl" placeholder="https://api.deepseek.com/v1" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                    </div>
+                    <div class="form-group">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Model</label>
+                        <input type="text" id="settingsModel" placeholder="deepseek-chat" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-lg);">
+                    <button class="btn btn-secondary" id="cancelSettings" style="flex: 1;">取消</button>
+                    <button class="btn btn-primary" id="saveSettings" style="flex: 1;">保存</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(settingsModal);
+
+        // Settings modal handlers
+        // 初始化配置：先从 localStorage 读取，稍后会从项目配置覆盖
+        let llmConfig = JSON.parse(localStorage.getItem('llmConfig') || '{"llm_type":"mock"}');
+
+        function showSettingsPanel() {
+            document.querySelectorAll('.settings-panel').forEach(el => el.style.display = 'none');
+            const type = document.getElementById('settingsLlmType').value;
+            if (type === 'openai') document.getElementById('openaiSettings').style.display = 'block';
+            else if (type === 'anthropic') document.getElementById('anthropicSettings').style.display = 'block';
+            else if (type === 'third_party') document.getElementById('thirdPartySettings').style.display = 'block';
+        }
+
+        // 更新设置按钮状态和警告横幅
+        function updateSettingsButton() {
+            const llmType = llmConfig.llm_type || 'mock';
+            const mockWarningBanner = document.getElementById('mockWarningBanner');
+
+            if (llmType === 'mock') {
+                settingsBtn.classList.add('btn-warning');
+                settingsBtn.title = '当前使用 Mock LLM - 点击配置真实 LLM';
+                // 添加小图标指示器
+                if (!settingsBtn.querySelector('.warning-dot')) {
+                    const dot = document.createElement('span');
+                    dot.className = 'warning-dot';
+                    dot.style.cssText = 'display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ffc107; margin-left: var(--space-xs);';
+                    settingsBtn.appendChild(dot);
+                }
+                // 显示警告横幅
+                if (mockWarningBanner) {
+                    mockWarningBanner.style.display = 'block';
+                }
+            } else {
+                settingsBtn.classList.remove('btn-warning');
+                settingsBtn.title = 'LLM 设置';
+                const dot = settingsBtn.querySelector('.warning-dot');
+                if (dot) dot.remove();
+                // 隐藏警告横幅
+                if (mockWarningBanner) {
+                    mockWarningBanner.style.display = 'none';
+                }
+            }
+        }
+
+        // 初始化设置按钮状态
+        updateSettingsButton();
+
+        settingsBtn.addEventListener('click', () => {
+            document.getElementById('settingsLlmType').value = llmConfig.llm_type || 'mock';
+            document.getElementById('settingsOpenaiKey').value = llmConfig.api_key || '';
+            document.getElementById('settingsAnthropicKey').value = llmConfig.api_key || '';
+            document.getElementById('settingsThirdPartyKey').value = llmConfig.api_key || '';
+            document.getElementById('settingsBaseUrl').value = llmConfig.base_url || '';
+
+            // 如果是 Mock LLM，显示警告
+            if (llmConfig.llm_type === 'mock' || !llmConfig.llm_type) {
+                const mockWarning = document.createElement('div');
+                mockWarning.style.cssText = 'background: #fff3cd; border: 1px solid #ffc107; border-radius: var(--radius-sm); padding: var(--space-md); margin-bottom: var(--space-md); color: #856404;';
+                mockWarning.innerHTML = `
+                    <div style="display: flex; gap: var(--space-sm); align-items: center;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <div>
+                            <strong>当前使用 Mock LLM（模拟模式）</strong><br>
+                            <small>只能生成 README 文档，无法生成真实代码。请在下方配置真实的 LLM API Key。</small>
+                        </div>
+                    </div>
+                `;
+                // 插入到模态框顶部
+                const modalContent = settingsModal.querySelector('.modal-content');
+                modalContent.insertBefore(mockWarning, modalContent.firstChild);
+            }
+
+            settingsModal.style.display = 'flex';
+            document.getElementById('settingsModel').value = llmConfig.model || '';
+            showSettingsPanel();
+            settingsModal.style.display = 'flex';
+        });
+
+        document.getElementById('settingsLlmType').addEventListener('change', showSettingsPanel);
+
+        document.querySelector('.close-modal').addEventListener('click', () => {
+            settingsModal.style.display = 'none';
+        });
+
+        document.getElementById('cancelSettings').addEventListener('click', () => {
+            settingsModal.style.display = 'none';
+        });
+
+        document.getElementById('saveSettings').addEventListener('click', async () => {
+            const type = document.getElementById('settingsLlmType').value;
+            llmConfig = { llm_type: type };
+            if (type === 'openai') {
+                llmConfig.api_key = document.getElementById('settingsOpenaiKey').value;
+            } else if (type === 'anthropic') {
+                llmConfig.api_key = document.getElementById('settingsAnthropicKey').value;
+            } else if (type === 'third_party') {
+                llmConfig.api_key = document.getElementById('settingsThirdPartyKey').value;
+                llmConfig.base_url = document.getElementById('settingsBaseUrl').value;
+                llmConfig.model = document.getElementById('settingsModel').value;
+            }
+            localStorage.setItem('llmConfig', JSON.stringify(llmConfig));
+
+            // 更新后端项目配置
+            try {
+                const response = await fetch(`/api/projects/${projectId}/config`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(llmConfig)
+                });
+                if (response.ok) {
+                    settingsModal.style.display = 'none';
+                    addMessage('assistant', '设置已保存！配置将在下次生成代码时生效。');
+                    // 更新设置按钮状态
+                    updateSettingsButton();
+                } else {
+                    addMessage('assistant', '保存设置失败，请重试。');
+                }
+            } catch (error) {
+                console.error('保存设置失败:', error);
+                addMessage('assistant', '保存设置失败，请重试。');
+            }
+        });
+
+        // Mock 警告横幅事件监听器
+        document.getElementById('closeMockWarning').addEventListener('click', () => {
+            const mockWarningBanner = document.getElementById('mockWarningBanner');
+            if (mockWarningBanner) {
+                mockWarningBanner.style.display = 'none';
+            }
+        });
+
+        document.getElementById('configureLlmBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            settingsBtn.click();
+        });
+
+        // Initialize - 按正确顺序初始化
+        (async function init() {
+            restoreChatHistory();           // 1. 恢复聊天历史（同步）
+            await loadProjectMetrics();     // 2. 恢复执行监控状态（异步，等待完成）
+            connectWebSocket();              // 3. 连接 WebSocket
+        })();
+
+        // 如果连接已关闭，尝试重连
+        window.addEventListener('online', () => {
+            if (!ws || ws.readyState === WebSocket.CLOSED) {
+                connectWebSocket();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+# 补丁：添加 test_websocket.html 路由
+
+## 问题描述
+`test_websocket.html` 文件存在于项目根目录，但无法通过 URL 访问，因为：
+1. 文件不在 `static` 目录
+2. 没有配置专用路由
+
+## 解决方案
+在 `web_ui.py` 中添加一个路由来服务该文件。
+
+## 修改位置
+在 `web_ui.py` 的第 82 行（`@app.get("/project/{project_id}")` 函数之后）添加以下代码：
+
+```python
+@app.get("/test_websocket", response_class=HTMLResponse)
+async def test_websocket_page():
+    """WebSocket 测试页面"""
+    with open("test_websocket.html", "r", encoding="utf-8") as f:
+        return f.read()
+```
+
+## 完整上下文
+修改后的代码段应该如下所示（第 74-89 行）：
+
+```python
+@app.get("/project/{project_id}", response_class=HTMLResponse)
+async def project_view(project_id: str):
+    """项目详情页"""
+    with open("templates\project.html", "r", encoding="utf-8") as f:
+        template = f.read()
+
+    # 可以在模板中替换项目信息
+    return template
+
+
+@app.get("/test_websocket", response_class=HTMLResponse)
+async def test_websocket_page():
+    """WebSocket 测试页面"""
+    with open("test_websocket.html", "r", encoding="utf-8") as f:
+        return f.read()
+
+
+# ==================== API 端点 ====================
+```
+
+## 使用方法
+
+添加此路由后，可以通过以下 URL 访问测试页面：
+```
+http://localhost:9215/test_websocket
+```
+
+## 测试步骤
+
+1. 启动服务器：
+   ```bash
+   python web_ui.py
+   ```
+
+2. 浏览器访问：
+   ```
+   http://localhost:9215/test_websocket
+   ```
+
+3. 页面将显示：
+   - Project ID: test_websocket (从 URL 提取)
+   - WebSocket 连接状态
+   - 消息发送/接收界面
+
+## 注意事项
+
+- 当前 `test_websocket.html` 从 URL 提取项目 ID 的逻辑会导致 `projectId = "test_websocket"`
+- 这不是一个有效的项目 ID，服务器会记录 "项目不存在" 警告
+- 建议改进测试页面，支持 URL 参数指定项目 ID：`/test_websocket?project_id=xxx`
+
+## 替代方案
+
+如果不想修改 `web_ui.py`，可以将文件移动到 static 目录：
+
+```bash
+mv test_websocket.html static/test_websocket.html
+```
+
+然后访问：
+```
+http://localhost:9215/static/test_websocket.html
+```

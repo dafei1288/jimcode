@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多智能体软件开发框架 - 对话模式</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+
+            --border-color: #334155;
+            --border-light: #475569;
+
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+
+            --color-primary: #3b82f6;
+            --color-primary-hover: #2563eb;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-error: #ef4444;
+            --color-info: #06b6d4;
+
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+
+            --transition-fast: 150ms ease;
+            --transition-normal: 200ms ease;
+            --transition-slow: 300ms ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            grid-column: 1 / -1;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: var(--space-md) var(--space-xl);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon svg {
+            width: 20px;
+            height: 20px;
+            color: white;
+        }
+
+        .header-title h1 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .header-title p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .connection-badge {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-xs) var(--space-sm);
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .connection-badge.connected {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--color-success);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .connection-badge.connected .status-dot {
+            background: var(--color-success);
+            box-shadow: 0 0 8px var(--color-success);
+        }
+
+        /* Left Panel - Chat */
+        .chat-panel {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: var(--space-md);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .chat-header h2 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .chat-header svg {
+            width: 16px;
+            height: 16px;
+            color: var(--color-primary);
+        }
+
+        .project-info {
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-primary);
+            margin: var(--space-sm);
+            border-radius: var(--radius-md);
+            font-size: 0.75rem;
+        }
+
+        .project-info-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .project-info-status {
+            color: var(--text-muted);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-md);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-md);
+        }
+
+        .message {
+            display: flex;
+            gap: var(--space-sm);
+            max-width: 100%;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #8b5cf6 100%);
+        }
+
+        .message.user .message-avatar {
+            background: var(--bg-tertiary);
+        }
+
+        .message-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .message-bubble {
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message.assistant .message-bubble {
+            background: var(--bg-primary);
+            color: var(--text-secondary);
+            border-top-left-radius: 0;
+        }
+
+        .message.user .message-bubble {
+            background: var(--color-primary);
+            color: white;
+            border-top-right-radius: 0;
+        }
+
+        .message-code {
+            margin-top: var(--space-sm);
+            background: #0a0e1a;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .message-code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-xs) var(--space-sm);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .message-code-content {
+            padding: var(--space-sm);
+            font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        .message-tool-call {
+            margin-top: var(--space-sm);
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.8125rem;
+        }
+
+        .message-tool-call-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            color: var(--color-info);
+            font-weight: 500;
+            margin-bottom: var(--space-xs);
+        }
+
+        .message-tool-call-content {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+
+        .message-status {
+            margin-top: var(--space-sm);
+            padding: var(--space-sm);
+            background: var(--bg-primary);
+            border-radius: var(--radius-sm);
+            font-size: 0.8125rem;
+        }
+
+        .message-status.deploying {
+            border-left: 3px solid var(--color-warning);
+        }
+
+        .message-status.success {
+            border-left: 3px solid var(--color-success);
+        }
+
+        .message-status.error {
+            border-left: 3px solid var(--color-error);
+        }
+
+        .message-status-title {
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: var(--space-xs);
+        }
+
+        .message-status-details {
+            color: var(--text-muted);
+        }
+
+        /* Chat Input */
+        .chat-input-container {
+            padding: var(--space-md);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            font-family: inherit;
+            resize: none;
+            min-height: 80px;
+            max-height: 200px;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            font-size: 0.875rem;
+            font-weight: 500;
+            font-family: inherit;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all var(--transition-normal);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--color-primary) 0%, #2563eb 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-light);
+        }
+
+        .btn-icon {
+            padding: var(--space-sm);
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .btn-icon:hover {
+            color: var(--text-secondary);
+            background: var(--bg-hover);
+        }
+
+        /* Right Panel - Preview */
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+        }
+
+        .preview-header {
+            padding: var(--space-md);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .preview-header-title {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .preview-header-title svg {
+            width: 16px;
+            height: 16px;
+            color: var(--color-primary);
+        }
+
+        .preview-status {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+        }
+
+        .preview-status-badge {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: var(--radius-sm);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .preview-status-badge.building {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--color-warning);
+        }
+
+        .preview-status-badge.running {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--color-success);
+        }
+
+        .preview-status-badge.error {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--color-error);
+        }
+
+        .preview-status-badge.idle {
+            background: var(--bg-tertiary);
+            color: var(--text-muted);
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .preview-content {
+            flex: 1;
+            position: relative;
+            background: #ffffff;
+            border-radius: var(--radius-md);
+            margin: var(--space-md);
+            overflow: hidden;
+        }
+
+        .preview-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .preview-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+            padding: var(--space-xl);
+        }
+
+        .preview-placeholder svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: var(--space-md);
+            opacity: 0.3;
+        }
+
+        .preview-placeholder-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: var(--space-sm);
+        }
+
+        .preview-placeholder-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            max-width: 400px;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-light);
+            border-top-color: var(--color-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--border-light);
+        }
+
+        /* Focus Styles */
+        button:focus-visible,
+        input:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--color-primary);
+            outline-offset: 2px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr 1fr;
+            }
+
+            .chat-panel {
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-brand">
+                <div class="logo-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div class="header-title">
+                    <h1>多智能体软件开发框架</h1>
+                    <p>AI-Powered Continuous Development</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="connection-badge" id="connectionBadge">
+                    <span class="status-dot"></span>
+                    <span id="connectionText">未连接</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Left Panel - Chat -->
+        <div class="chat-panel">
+            <div class="chat-header">
+                <h2>
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                    对话控制台
+                </h2>
+            </div>
+
+            <div class="project-info" id="projectInfo" style="display: none;">
+                <div class="project-info-name" id="projectName">-</div>
+                <div class="project-info-status" id="projectStatus">未开始</div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message assistant">
+                    <div class="message-avatar">AI</div>
+                    <div class="message-content">
+                        <div class="message-bubble">
+                            你好！我是多智能体开发助手。请告诉我你想开发什么应用，我会帮你生成代码并实时部署。
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <textarea id="chatInput" class="chat-input" placeholder="描述你想开发的应用，或提出修改建议..."></textarea>
+                </div>
+                <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-sm);">
+                    <button class="btn btn-secondary btn-icon" id="attachBtn" title="附件">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                        </svg>
+                    </button>
+                    <button class="btn btn-primary" id="sendBtn" style="flex: 1;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        <span>发送</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Preview -->
+        <div class="preview-panel">
+            <div class="preview-header">
+                <div class="preview-header-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    应用预览
+                </div>
+                <div class="preview-status">
+                    <span class="preview-status-badge idle" id="previewStatusBadge">空闲</span>
+                    <span id="previewPort"></span>
+                </div>
+                <div class="preview-actions">
+                    <button class="btn btn-sm btn-secondary" id="refreshBtn" title="刷新">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                    <button class="btn btn-sm btn-secondary" id="openNewTabBtn" title="在新标签页打开">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="preview-content">
+                <iframe id="previewIframe" class="preview-iframe" style="display: none;"></iframe>
+                <div id="previewPlaceholder" class="preview-placeholder">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <div class="preview-placeholder-title">开始开发你的应用</div>
+                    <div class="preview-placeholder-desc">在左侧描述你想要创建的应用，AI 会自动生成代码并部署，你可以在这里实时预览效果。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        let ws = null;
+        let currentProject = null;
+        let previewPort = null;
+
+        // DOM Elements
+        const connectionBadge = document.getElementById('connectionBadge');
+        const connectionText = document.getElementById('connectionText');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const attachBtn = document.getElementById('attachBtn');
+        const projectInfo = document.getElementById('projectInfo');
+        const projectName = document.getElementById('projectName');
+        const projectStatus = document.getElementById('projectStatus');
+        const previewIframe = document.getElementById('previewIframe');
+        const previewPlaceholder = document.getElementById('previewPlaceholder');
+        const previewStatusBadge = document.getElementById('previewStatusBadge');
+        const previewPort = document.getElementById('previewPort');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const openNewTabBtn = document.getElementById('openNewTabBtn');
+
+        // Connect WebSocket
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/chat`);
+
+            ws.onopen = () => {
+                connectionBadge.classList.add('connected');
+                connectionText.textContent = '已连接';
+            };
+
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                handleMessage(msg);
+            };
+
+            ws.onclose = () => {
+                connectionBadge.classList.remove('connected');
+                connectionText.textContent = '已断开';
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onerror = () => {
+                connectionBadge.classList.remove('connected');
+                connectionText.textContent = '连接错误';
+            };
+        }
+
+        // Handle messages
+        function handleMessage(msg) {
+            switch (msg.type) {
+                case 'message':
+                    addMessage(msg.role, msg.content);
+                    break;
+                case 'tool_call':
+                    addToolCall(msg.tool, msg.input);
+                    break;
+                case 'status_update':
+                    updateProjectStatus(msg.status, msg.details);
+                    break;
+                case 'deploy_start':
+                    addDeployStatus('deploying', '正在部署应用...');
+                    break;
+                case 'deploy_success':
+                    addDeployStatus('success', '部署成功！', msg.url, msg.port);
+                    showPreview(msg.url, msg.port);
+                    break;
+                case 'deploy_error':
+                    addDeployStatus('error', '部署失败', msg.error);
+                    break;
+                case 'project_created':
+                    setProject(msg.project_id, msg.name);
+                    break;
+            }
+        }
+
+        // Add message to chat
+        function addMessage(role, content) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role === 'user' ? 'user' : 'assistant'}`;
+
+            const avatar = role === 'user' ? '👤' : 'AI';
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">
+                    <div class="message-bubble">${escapeHtml(content)}</div>
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Add tool call display
+        function addToolCall(tool, input) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">AI</div>
+                <div class="message-content">
+                    <div class="message-tool-call">
+                        <div class="message-tool-call-header">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            调用工具: ${tool}
+                        </div>
+                        <div class="message-tool-call-content">${escapeHtml(JSON.stringify(input, null, 2))}</div>
+                    </div>
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Add deploy status
+        function addDeployStatus(status, title, details = null, port = null) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+
+            let detailsHtml = '';
+            if (details) {
+                detailsHtml = `<div class="message-status-details">${escapeHtml(details)}</div>`;
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-avatar">AI</div>
+                <div class="message-content">
+                    <div class="message-status ${status}">
+                        <div class="message-status-title">${title}</div>
+                        ${detailsHtml}
+                    </div>
+                </div>
+            `;
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Update project status
+        function updateProjectStatus(status, details) {
+            projectStatus.textContent = status;
+        }
+
+        // Set project info
+        function setProject(projectId, name) {
+            currentProject = projectId;
+            projectName.textContent = name;
+            projectInfo.style.display = 'block';
+        }
+
+        // Show preview
+        function showPreview(url, port) {
+            previewPort = port;
+            previewPort.textContent = `:${port}`;
+
+            previewIframe.src = url;
+            previewIframe.style.display = 'block';
+            previewPlaceholder.style.display = 'none';
+
+            previewStatusBadge.className = 'preview-status-badge running';
+            previewStatusBadge.textContent = '运行中';
+        }
+
+        // Hide preview
+        function hidePreview() {
+            previewIframe.style.display = 'none';
+            previewPlaceholder.style.display = 'flex';
+            previewPort.textContent = '';
+            previewStatusBadge.className = 'preview-status-badge idle';
+            previewStatusBadge.textContent = '空闲';
+        }
+
+        // Send message
+        function sendMessage() {
+            const content = chatInput.value.trim();
+            if (!content) return;
+
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('WebSocket 未连接');
+                return;
+            }
+
+            // Add user message
+            addMessage('user', content);
+            chatInput.value = '';
+
+            // Send to server
+            ws.send(JSON.stringify({
+                type: 'chat',
+                content: content,
+                project_id: currentProject
+            }));
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', sendMessage);
+
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        refreshBtn.addEventListener('click', () => {
+            if (previewIframe.src) {
+                previewIframe.src = previewIframe.src;
+            }
+        });
+
+        openNewTabBtn.addEventListener('click', () => {
+            if (previewIframe.src) {
+                window.open(previewIframe.src, '_blank');
+            }
+        });
+
+        // Initialize
+        connectWebSocket();
+    </script>
+</body>
+</html>

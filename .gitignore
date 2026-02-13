@@ -1,0 +1,6 @@
+/.claude
+/.venv
+/add_test_websocket_route.patch
+/output
+/__pycache__
+*.pyc
