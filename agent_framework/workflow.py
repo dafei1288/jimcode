@@ -14,6 +14,8 @@ from .core.agent import BaseAgent
 from .core.project_lead import ProjectLead
 from .core.audit_governor import AuditGovernor
 from .core.expert_registry import ExpertRegistry
+from .core.catalog_loader import CatalogLoader
+from .core.llm_profile_resolver import apply_profile_to_agent, resolve_expert_profile
 from .agents.planner import PlannerAgent
 from .agents.developer import DeveloperAgent
 from .agents.judge import JudgeAgent
@@ -37,6 +39,8 @@ class MultiAgentWorkflow:
         output_dir: str = "./output",
         max_iterations: int = 3,
         expert_selection: Optional[Dict] = None,
+        catalog: Optional[Dict] = None,
+        project_catalog_path: Optional[str] = None,
         budget_policy: Optional[Dict] = None,
         enable_testing: bool = True,
         enable_bug_fix: bool = True,
@@ -73,11 +77,20 @@ class MultiAgentWorkflow:
         self.bug_tracker = BugTracker(self.task_manager)
         self.project_lead = ProjectLead()
         self.audit_governor = AuditGovernor(policy=budget_policy or {})
-        self.expert_registry = ExpertRegistry()
+        self.catalog_loader = CatalogLoader()
+        self.project_catalog_path = project_catalog_path or str(
+            CatalogLoader.resolve_project_catalog_path(self.output_dir)
+        )
+        self.expert_registry = ExpertRegistry(
+            project_catalog_path=self.project_catalog_path,
+            effective_catalog=catalog,
+            loader=self.catalog_loader,
+        )
+        self.effective_catalog = self.expert_registry.get_effective_catalog()
 
         # 执行状态
         self.current_iteration = 0
-        default_route = self._build_expert_route(expert_selection)
+        default_route = self._build_expert_route()
         self.context = {
             "project_name": project_name,
             "output_dir": self.output_dir,  # Add output_dir to context
@@ -86,12 +99,14 @@ class MultiAgentWorkflow:
             "bugs_discovered": [],
             "project_lead": {
                 "expert_route": default_route,
-                "failed_agents": []
+                "failed_agents": [],
+                "active_expert_by_task": {},
             },
             "audit_governor": {
                 "last_action": "allow",
                 "latest_task_cost_usd": 0.0
-            }
+            },
+            "effective_catalog": self.effective_catalog,
         }
 
         # 监控指标
@@ -427,9 +442,11 @@ class MultiAgentWorkflow:
         }
 
     def _build_expert_route(self, expert_selection: Optional[Dict] = None) -> Dict[str, Dict[str, Optional[str]]]:
-        """构建项目级专家路由，优先使用传入配置。"""
-        project_config = {"expert_selection": expert_selection or {}}
-        roles = ["backend", "frontend", "test", "devops"]
+        """构建项目级专家路由（hard switch: 仅从 catalog 读取）。"""
+        _ = expert_selection  # legacy input ignored by design
+        project_config = {}
+        catalog_roles = list((self.effective_catalog.get("routes") or {}).keys())
+        roles = catalog_roles or ["backend", "frontend", "test", "devops"]
         route: Dict[str, Dict[str, Optional[str]]] = {}
 
         for role in roles:
@@ -1004,28 +1021,46 @@ class MultiAgentWorkflow:
         project_lead_ctx = self.context.get("project_lead", {})
         route_cfg = project_lead_ctx.get("expert_route", {})
         failed_agents = set(project_lead_ctx.get("failed_agents", []))
+        active_expert_map = project_lead_ctx.setdefault("active_expert_by_task", {})
 
-        routed_agent_id = self.project_lead.route_task(
-            task.task_type,
-            route_cfg,
-            failed_agents=failed_agents,
-        )
-        if routed_agent_id and routed_agent_id in self.agents and routed_agent_id not in failed_agents:
-            return self.agents[routed_agent_id]
-
-        # 回退到固定映射，确保向后兼容。
         fallback_map = {
             "backend": ["backend-01", "backend-02"],
             "frontend": ["frontend-01", "frontend-02"],
             "test": ["tester-01"],
             "devops": ["devops-01"],
         }
+        candidates = fallback_map.get(task.task_type, [])
 
-        for agent_id in fallback_map.get(task.task_type, []):
+        routed_expert_id = self.project_lead.route_task(
+            task.task_type,
+            route_cfg,
+            failed_agents=failed_agents,
+        )
+        if routed_expert_id and candidates:
+            role_cfg = (route_cfg or {}).get(task.task_type, {}) or {}
+            primary = role_cfg.get("primary")
+            backup = role_cfg.get("backup")
+
+            if routed_expert_id == primary:
+                preferred_agent_id = candidates[0]
+            elif routed_expert_id == backup and len(candidates) > 1:
+                preferred_agent_id = candidates[1]
+            else:
+                preferred_agent_id = candidates[0]
+
+            agent = self.agents.get(preferred_agent_id)
+            if agent and preferred_agent_id not in failed_agents:
+                profile = resolve_expert_profile(self.effective_catalog, routed_expert_id)
+                apply_profile_to_agent(agent, profile)
+                active_expert_map[task.id] = routed_expert_id
+                return agent
+
+        # 回退到固定映射，确保任务仍可继续。
+        for agent_id in candidates:
             if agent_id in self.agents and agent_id not in failed_agents:
                 return self.agents[agent_id]
 
-        for agent_id in fallback_map.get(task.task_type, []):
+        for agent_id in candidates:
             if agent_id in self.agents:
                 return self.agents[agent_id]
 

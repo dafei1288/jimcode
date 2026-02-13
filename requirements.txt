@@ -10,3 +10,4 @@ anthropic>=0.8.0
 
 # Docker integration
 docker>=7.0.0
+PyYAML>=6.0

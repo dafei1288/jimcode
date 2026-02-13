@@ -9,16 +9,32 @@ class TestExpertRegistry(unittest.TestCase):
         cfg = {
             "expert_selection": {
                 "frontend": {
-                    "primary": "frontend-react-01",
-                    "backup": "frontend-vue-01",
+                    "primary": "frontend_zoe",
+                    "backup": "frontend_liam",
                 }
             }
         }
 
         resolved = registry.resolve_role("frontend", cfg)
 
-        self.assertEqual(resolved["primary"]["id"], "frontend-react-01")
-        self.assertEqual(resolved["backup"]["id"], "frontend-vue-01")
+        self.assertEqual(resolved["primary"]["id"], "frontend_zoe")
+        self.assertEqual(resolved["backup"]["id"], "frontend_liam")
+
+    def test_expert_contains_persona_and_avatar_fields(self):
+        registry = ExpertRegistry()
+        experts = registry.list_experts(role="backend")
+        self.assertGreaterEqual(len(experts), 2)
+
+        expert = experts[0]
+        for field in [
+            "name",
+            "avatar",
+            "personality",
+            "specialties",
+            "working_style",
+            "llm_profile_id",
+        ]:
+            self.assertIn(field, expert)
 
 
 if __name__ == "__main__":

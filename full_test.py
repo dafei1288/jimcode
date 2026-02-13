@@ -124,11 +124,20 @@ async def _main(args) -> int:
     _assert(detail.get("id") == project_id, f"project detail id mismatch: {detail}")
     print("[PASS] /api/projects/{id}")
 
+    default_route = catalog.get("default_route", {}) or {}
+    route_role = "frontend" if "frontend" in default_route else next(iter(default_route), None)
+    _assert(route_role is not None, f"expert catalog default_route is empty: {catalog}")
+
+    selected_route = default_route.get(route_role, {}) or {}
+    primary = selected_route.get("primary")
+    backup = selected_route.get("backup")
+    _assert(primary, f"default_route.{route_role}.primary missing: {catalog}")
+
     expert_payload = {
         "expert_selection": {
-            "frontend": {
-                "primary": "frontend-react-01",
-                "backup": "frontend-vue-01",
+            route_role: {
+                "primary": primary,
+                "backup": backup,
             }
         }
     }
@@ -138,7 +147,10 @@ async def _main(args) -> int:
         payload=expert_payload,
         timeout=args.http_timeout,
     )
-    _assert(status == 200 and expert_update.get("success") is True, f"expert update failed: {status}, {expert_update}")
+    _assert(
+        status == 200 and isinstance(expert_update, dict) and expert_update.get("success") is True,
+        f"expert update failed: {status}, {expert_update}",
+    )
     print("[PASS] /api/projects/{id}/experts")
 
     budget_payload = {
@@ -154,7 +166,10 @@ async def _main(args) -> int:
         payload=budget_payload,
         timeout=args.http_timeout,
     )
-    _assert(status == 200 and budget_update.get("success") is True, f"budget update failed: {status}, {budget_update}")
+    _assert(
+        status == 200 and isinstance(budget_update, dict) and budget_update.get("success") is True,
+        f"budget update failed: {status}, {budget_update}",
+    )
     print("[PASS] /api/projects/{id}/budget-policy")
 
     plan_msg = await _run_ws_plan_flow(ws_url, project_id, timeout=args.ws_timeout)

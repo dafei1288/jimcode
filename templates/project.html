@@ -2269,109 +2269,97 @@
             }
         });
 
-        // Settings Modal
+        // Settings Modal - split into independent sections:
+        // 1) System LLM
+        // 2) LLM Profiles (catalog)
+        // 3) Experts (catalog)
+        // 4) Project Routing + Budget (catalog)
         const settingsBtn = document.getElementById('settingsBtn');
         const settingsModal = document.createElement('div');
         settingsModal.className = 'modal-overlay';
         settingsModal.style.cssText = 'display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;';
         settingsModal.innerHTML = `
-            <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--space-xl); max-width: 500px; width: 90%;">
+            <div class="modal-content" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: var(--space-xl); max-width: 980px; width: 95%; max-height: 90vh; overflow: auto;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg);">
-                    <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">LLM 设置</h2>
+                    <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary);">项目设置（独立配置）</h2>
                     <button class="close-modal" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.5rem;">&times;</button>
                 </div>
-                <div class="form-group" style="margin-bottom: var(--space-md);">
-                    <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">LLM 类型</label>
-                    <select id="settingsLlmType" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                        <option value="mock">Mock LLM (测试模式)</option>
-                        <option value="openai">OpenAI GPT</option>
-                        <option value="anthropic">Anthropic Claude</option>
-                        <option value="third_party">第三方 LLM</option>
-                    </select>
+
+                <div style="display: grid; grid-template-columns: 1fr; gap: var(--space-lg);">
+                    <section style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md);">
+                        <div style="font-size: 1rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">System LLM（用于意图分析/规划）</div>
+                        <div class="form-group" style="margin-bottom: var(--space-md);">
+                            <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">LLM 类型</label>
+                            <select id="settingsLlmType" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                                <option value="mock">Mock LLM (测试模式)</option>
+                                <option value="openai">OpenAI GPT</option>
+                                <option value="anthropic">Anthropic Claude</option>
+                                <option value="third_party">第三方 LLM</option>
+                            </select>
+                        </div>
+                        <div id="openaiSettings" class="settings-panel" style="display: none; margin-bottom: var(--space-md);">
+                            <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">OpenAI API Key</label>
+                            <input type="password" id="settingsOpenaiKey" placeholder="sk-..." style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </div>
+                        <div id="anthropicSettings" class="settings-panel" style="display: none; margin-bottom: var(--space-md);">
+                            <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Anthropic API Key</label>
+                            <input type="password" id="settingsAnthropicKey" placeholder="sk-ant-..." style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </div>
+                        <div id="thirdPartySettings" class="settings-panel" style="display: none;">
+                            <div class="form-group" style="margin-bottom: var(--space-md);">
+                                <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">API Key</label>
+                                <input type="password" id="settingsThirdPartyKey" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            </div>
+                            <div class="form-group" style="margin-bottom: var(--space-md);">
+                                <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Base URL</label>
+                                <input type="text" id="settingsBaseUrl" placeholder="https://api.deepseek.com/v1" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            </div>
+                            <div class="form-group">
+                                <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Model</label>
+                                <input type="text" id="settingsModel" placeholder="deepseek-chat" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md);">
+                        <div style="font-size: 1rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">LLM Profiles（Catalog）</div>
+                        <div id="settingsProfilesList"></div>
+                    </section>
+
+                    <section style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md);">
+                        <div style="font-size: 1rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">Experts（Catalog）</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: var(--space-sm);">
+                            专家和 LLM 配置已解耦；在这里给每位专家分配 <code>llm_profile_id</code>，并可设置头像。
+                        </div>
+                        <div id="settingsExpertsList"></div>
+                    </section>
+
+                    <section style="border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-md);">
+                        <div style="font-size: 1rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">Project Routing + Budget（Catalog）</div>
+                        <div id="settingsRoutingList" style="margin-bottom: var(--space-md);"></div>
+                        <div class="form-group" style="margin-bottom: var(--space-sm);">
+                            <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">模式</label>
+                            <select id="settingsBudgetMode" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                                <option value="balanced">balanced</option>
+                                <option value="strict">strict</option>
+                                <option value="aggressive">aggressive</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: var(--space-sm);">
+                            <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">项目预算（USD）</label>
+                            <input type="number" id="settingsProjectBudget" min="0" step="0.1" value="8.0" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </div>
+                        <div class="form-group" style="margin-bottom: var(--space-sm);">
+                            <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">单任务预算（USD）</label>
+                            <input type="number" id="settingsPerTaskBudget" min="0" step="0.01" value="0.5" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">每 1K Token 成本（USD）</label>
+                            <input type="number" id="settingsUsdPer1k" min="0" step="0.0001" value="0.002" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </div>
+                    </section>
                 </div>
-                <div id="openaiSettings" class="settings-panel" style="display: none; margin-bottom: var(--space-md);">
-                    <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">OpenAI API Key</label>
-                    <input type="password" id="settingsOpenaiKey" placeholder="sk-..." style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                </div>
-                <div id="anthropicSettings" class="settings-panel" style="display: none; margin-bottom: var(--space-md);">
-                    <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Anthropic API Key</label>
-                    <input type="password" id="settingsAnthropicKey" placeholder="sk-ant-..." style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                </div>
-                <div id="thirdPartySettings" class="settings-panel" style="display: none;">
-                    <div class="form-group" style="margin-bottom: var(--space-md);">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">API Key</label>
-                        <input type="password" id="settingsThirdPartyKey" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                    </div>
-                    <div class="form-group" style="margin-bottom: var(--space-md);">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Base URL</label>
-                        <input type="text" id="settingsBaseUrl" placeholder="https://api.deepseek.com/v1" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                    </div>
-                    <div class="form-group">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.875rem; color: var(--text-secondary);">Model</label>
-                        <input type="text" id="settingsModel" placeholder="deepseek-chat" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                    </div>
-                </div>
-                <div style="height: 1px; background: var(--border-color); margin: var(--space-lg) 0;"></div>
-                <div style="margin-bottom: var(--space-md);">
-                    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">专家主备设置</div>
-                    <div class="form-group" style="margin-bottom: var(--space-sm);">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">后端 Primary</label>
-                        <select id="settingsBackendPrimary" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                            <option value="backend-01">backend-01</option>
-                            <option value="backend-02">backend-02</option>
-                            <option value="backend-java-01">backend-java-01</option>
-                            <option value="backend-python-01">backend-python-01</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: var(--space-sm);">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">后端 Backup</label>
-                        <select id="settingsBackendBackup" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                            <option value="">无</option>
-                            <option value="backend-01">backend-01</option>
-                            <option value="backend-02">backend-02</option>
-                            <option value="backend-java-01">backend-java-01</option>
-                            <option value="backend-python-01">backend-python-01</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: var(--space-sm);">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">前端 Primary</label>
-                        <select id="settingsFrontendPrimary" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                            <option value="frontend-01">frontend-01</option>
-                            <option value="frontend-02">frontend-02</option>
-                            <option value="frontend-react-01">frontend-react-01</option>
-                            <option value="frontend-vue-01">frontend-vue-01</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">前端 Backup</label>
-                        <select id="settingsFrontendBackup" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                            <option value="">无</option>
-                            <option value="frontend-01">frontend-01</option>
-                            <option value="frontend-02">frontend-02</option>
-                            <option value="frontend-react-01">frontend-react-01</option>
-                            <option value="frontend-vue-01">frontend-vue-01</option>
-                        </select>
-                    </div>
-                </div>
-                <div style="margin-bottom: var(--space-md);">
-                    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">预算策略</div>
-                    <div class="form-group" style="margin-bottom: var(--space-sm);">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">模式</label>
-                        <select id="settingsBudgetMode" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                            <option value="balanced">balanced</option>
-                            <option value="strict">strict</option>
-                            <option value="aggressive">aggressive</option>
-                        </select>
-                    </div>
-                    <div class="form-group" style="margin-bottom: var(--space-sm);">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">项目预算（USD）</label>
-                        <input type="number" id="settingsProjectBudget" min="0" step="0.1" value="8.0" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                    </div>
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">单任务预算（USD）</label>
-                        <input type="number" id="settingsPerTaskBudget" min="0" step="0.01" value="0.5" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
-                    </div>
-                </div>
+
                 <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-lg);">
                     <button class="btn btn-secondary" id="cancelSettings" style="flex: 1;">取消</button>
                     <button class="btn btn-primary" id="saveSettings" style="flex: 1;">保存</button>
@@ -2381,8 +2369,8 @@
         document.body.appendChild(settingsModal);
 
         // Settings modal handlers
-        // 初始化配置：先从 localStorage 读取，稍后会从项目配置覆盖
         let llmConfig = JSON.parse(localStorage.getItem('llmConfig') || '{"llm_type":"mock"}');
+        let effectiveCatalog = null;
 
         function showSettingsPanel() {
             document.querySelectorAll('.settings-panel').forEach(el => el.style.display = 'none');
@@ -2392,41 +2380,224 @@
             else if (type === 'third_party') document.getElementById('thirdPartySettings').style.display = 'block';
         }
 
-        function getExpertSelectionFromSettings() {
+        function normalizeCatalogShape(catalog = {}) {
             return {
-                backend: {
-                    primary: document.getElementById('settingsBackendPrimary').value || null,
-                    backup: document.getElementById('settingsBackendBackup').value || null
-                },
-                frontend: {
-                    primary: document.getElementById('settingsFrontendPrimary').value || null,
-                    backup: document.getElementById('settingsFrontendBackup').value || null
+                version: catalog.version || 1,
+                llm_profiles: { ...(catalog.llm_profiles || {}) },
+                experts: { ...(catalog.experts || {}) },
+                routes: { ...(catalog.routes || {}) },
+                budget_policy: { ...(catalog.budget_policy || {}) }
+            };
+        }
+
+        function renderProfiles(profiles) {
+            const container = document.getElementById('settingsProfilesList');
+            const rows = Object.entries(profiles || {});
+            if (!rows.length) {
+                container.innerHTML = '<div style="color: var(--text-muted);">暂无 LLM Profiles</div>';
+                return;
+            }
+
+            container.innerHTML = rows.map(([id, profile]) => `
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: var(--space-sm); margin-bottom: var(--space-sm);">
+                    <div style="font-weight: 600; color: var(--text-primary); margin-bottom: var(--space-xs);">${escapeHtml(id)}</div>
+                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm);">
+                        <label style="font-size: 0.8125rem; color: var(--text-secondary);">类型
+                            <select data-profile-id="${escapeHtml(id)}" data-profile-field="llm_type" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                                <option value="openai" ${(profile.llm_type || '') === 'openai' ? 'selected' : ''}>openai</option>
+                                <option value="anthropic" ${(profile.llm_type || '') === 'anthropic' ? 'selected' : ''}>anthropic</option>
+                                <option value="third_party" ${(profile.llm_type || '') === 'third_party' ? 'selected' : ''}>third_party</option>
+                                <option value="ollama" ${(profile.llm_type || '') === 'ollama' ? 'selected' : ''}>ollama</option>
+                                <option value="mock" ${(profile.llm_type || '') === 'mock' ? 'selected' : ''}>mock</option>
+                            </select>
+                        </label>
+                        <label style="font-size: 0.8125rem; color: var(--text-secondary);">模型
+                            <input data-profile-id="${escapeHtml(id)}" data-profile-field="model" value="${escapeHtml(profile.model || '')}" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </label>
+                        <label style="font-size: 0.8125rem; color: var(--text-secondary);">Base URL
+                            <input data-profile-id="${escapeHtml(id)}" data-profile-field="base_url" value="${escapeHtml(profile.base_url || '')}" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </label>
+                        <label style="font-size: 0.8125rem; color: var(--text-secondary);">API Key
+                            <input data-profile-id="${escapeHtml(id)}" data-profile-field="api_key" value="${escapeHtml(profile.api_key || '')}" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </label>
+                        <label style="font-size: 0.8125rem; color: var(--text-secondary);">temperature
+                            <input type="number" step="0.01" data-profile-id="${escapeHtml(id)}" data-profile-field="temperature" value="${profile.temperature ?? ''}" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </label>
+                        <label style="font-size: 0.8125rem; color: var(--text-secondary);">max_tokens
+                            <input type="number" step="1" data-profile-id="${escapeHtml(id)}" data-profile-field="max_tokens" value="${profile.max_tokens ?? ''}" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderExperts(experts, profiles) {
+            const container = document.getElementById('settingsExpertsList');
+            const rows = Object.entries(experts || {});
+            const profileOptions = Object.keys(profiles || {});
+            if (!rows.length) {
+                container.innerHTML = '<div style="color: var(--text-muted);">暂无专家</div>';
+                return;
+            }
+
+            container.innerHTML = rows.map(([id, expert]) => `
+                <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: var(--space-sm); margin-bottom: var(--space-sm);">
+                    <div style="display:flex; gap: var(--space-md); align-items:flex-start;">
+                        <img src="${escapeHtml(expert.avatar || '/static/avatars/default.png')}" alt="${escapeHtml(expert.name || id)}" style="width:44px; height:44px; border-radius:50%; object-fit:cover; border:1px solid var(--border-color);" onerror="this.src='/static/avatars/default.png'">
+                        <div style="flex:1;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <div style="font-weight:600; color:var(--text-primary);">${escapeHtml(expert.name || id)} <span style="font-size:0.75rem; color:var(--text-muted);">(${escapeHtml(id)})</span></div>
+                                <label style="font-size:0.75rem; color:var(--text-secondary);"><input type="checkbox" data-expert-id="${escapeHtml(id)}" data-expert-field="enabled" ${expert.enabled === false ? '' : 'checked'}> 启用</label>
+                            </div>
+                            <div style="font-size:0.8125rem; color:var(--text-muted); margin:4px 0;">角色：${escapeHtml(expert.role || '-')} ｜ 性格：${escapeHtml(expert.personality || '-')}</div>
+                            <div style="font-size:0.8125rem; color:var(--text-muted); margin-bottom:6px;">擅长：${escapeHtml((expert.specialties || []).join(', '))} ｜ 风格：${escapeHtml(expert.working_style || '-')}</div>
+                            <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap: var(--space-sm);">
+                                <label style="font-size:0.8125rem; color:var(--text-secondary);">头像
+                                    <input data-expert-id="${escapeHtml(id)}" data-expert-field="avatar" value="${escapeHtml(expert.avatar || '')}" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                                </label>
+                                <label style="font-size:0.8125rem; color:var(--text-secondary);">llm_profile_id
+                                    <select data-expert-id="${escapeHtml(id)}" data-expert-field="llm_profile_id" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                                        ${profileOptions.map((profileId) => `<option value="${escapeHtml(profileId)}" ${profileId === expert.llm_profile_id ? 'selected' : ''}>${escapeHtml(profileId)}</option>`).join('')}
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderRoutes(routes, experts) {
+            const container = document.getElementById('settingsRoutingList');
+            const rows = Object.entries(routes || {});
+            if (!rows.length) {
+                container.innerHTML = '<div style="color: var(--text-muted);">暂无路由配置</div>';
+                return;
+            }
+
+            container.innerHTML = rows.map(([role, route]) => {
+                const expertOptions = Object.entries(experts || {}).filter(([, expert]) => expert.role === role);
+                const fallbackOptions = expertOptions.length ? expertOptions : Object.entries(experts || {});
+                const optionsHtml = fallbackOptions.map(([expertId, expert]) => (
+                    `<option value="${escapeHtml(expertId)}">${escapeHtml(expert.name || expertId)} (${escapeHtml(expertId)})</option>`
+                )).join('');
+                return `
+                    <div style="border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: var(--space-sm); margin-bottom: var(--space-sm);">
+                        <div style="font-size:0.9rem; font-weight:600; color: var(--text-primary); margin-bottom: var(--space-xs);">${escapeHtml(role)}</div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm);">
+                            <label style="font-size:0.8125rem; color: var(--text-secondary);">Primary
+                                <select data-route-role="${escapeHtml(role)}" data-route-field="primary" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                                    ${optionsHtml}
+                                </select>
+                            </label>
+                            <label style="font-size:0.8125rem; color: var(--text-secondary);">Backup
+                                <select data-route-role="${escapeHtml(role)}" data-route-field="backup" style="width:100%; margin-top:4px; padding:6px; background: var(--bg-tertiary); border:1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                                    <option value="">无</option>
+                                    ${optionsHtml}
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            rows.forEach(([role, route]) => {
+                const primary = document.querySelector(`[data-route-role="${role}"][data-route-field="primary"]`);
+                const backup = document.querySelector(`[data-route-role="${role}"][data-route-field="backup"]`);
+                if (primary) primary.value = route.primary || '';
+                if (backup) backup.value = route.backup || '';
+            });
+        }
+
+        function collectProfilesFromSettings(existingProfiles) {
+            const result = {};
+            Object.entries(existingProfiles || {}).forEach(([id, profile]) => {
+                result[id] = { ...(profile || {}) };
+            });
+
+            document.querySelectorAll('[data-profile-id][data-profile-field]').forEach((el) => {
+                const profileId = el.dataset.profileId;
+                const field = el.dataset.profileField;
+                const rawValue = el.value;
+                if (!result[profileId]) result[profileId] = {};
+                if (field === 'temperature') {
+                    result[profileId][field] = rawValue === '' ? null : Number(rawValue);
+                } else if (field === 'max_tokens') {
+                    result[profileId][field] = rawValue === '' ? null : parseInt(rawValue, 10);
+                } else if (field === 'base_url') {
+                    result[profileId][field] = rawValue || null;
+                } else {
+                    result[profileId][field] = rawValue;
                 }
-            };
+            });
+
+            return result;
         }
 
-        function getBudgetPolicyFromSettings() {
-            return {
-                mode: document.getElementById('settingsBudgetMode').value || 'balanced',
-                project_budget_usd: parseFloat(document.getElementById('settingsProjectBudget').value || '0') || 0,
-                per_task_budget_usd: parseFloat(document.getElementById('settingsPerTaskBudget').value || '0') || 0
-            };
+        function collectExpertsFromSettings(existingExperts) {
+            const result = {};
+            Object.entries(existingExperts || {}).forEach(([id, expert]) => {
+                result[id] = { ...(expert || {}) };
+            });
+
+            document.querySelectorAll('[data-expert-id][data-expert-field]').forEach((el) => {
+                const expertId = el.dataset.expertId;
+                const field = el.dataset.expertField;
+                if (!result[expertId]) result[expertId] = {};
+                if (field === 'enabled') {
+                    result[expertId][field] = !!el.checked;
+                } else {
+                    result[expertId][field] = el.value;
+                }
+            });
+
+            return result;
         }
 
-        function applyExpertBudgetSettings(config = {}) {
-            const expert = config.expert_selection || {};
-            const backend = expert.backend || {};
-            const frontend = expert.frontend || {};
-            const budget = config.budget_policy || {};
+        function collectRoutesFromSettings(existingRoutes) {
+            const result = {};
+            Object.entries(existingRoutes || {}).forEach(([role, route]) => {
+                result[role] = { ...(route || {}) };
+            });
+            document.querySelectorAll('[data-route-role][data-route-field]').forEach((el) => {
+                const role = el.dataset.routeRole;
+                const field = el.dataset.routeField;
+                if (!result[role]) result[role] = {};
+                result[role][field] = el.value || null;
+            });
+            return result;
+        }
 
-            document.getElementById('settingsBackendPrimary').value = backend.primary || 'backend-01';
-            document.getElementById('settingsBackendBackup').value = backend.backup || '';
-            document.getElementById('settingsFrontendPrimary').value = frontend.primary || 'frontend-01';
-            document.getElementById('settingsFrontendBackup').value = frontend.backup || '';
-
+        function applyBudgetPolicyToSettings(budget = {}) {
             document.getElementById('settingsBudgetMode').value = budget.mode || 'balanced';
             document.getElementById('settingsProjectBudget').value = budget.project_budget_usd ?? 8.0;
             document.getElementById('settingsPerTaskBudget').value = budget.per_task_budget_usd ?? 0.5;
+            document.getElementById('settingsUsdPer1k').value = budget.usd_per_1k_tokens ?? 0.002;
+        }
+
+        function collectBudgetPolicyFromSettings() {
+            return {
+                mode: document.getElementById('settingsBudgetMode').value || 'balanced',
+                project_budget_usd: parseFloat(document.getElementById('settingsProjectBudget').value || '0') || 0,
+                per_task_budget_usd: parseFloat(document.getElementById('settingsPerTaskBudget').value || '0') || 0,
+                usd_per_1k_tokens: parseFloat(document.getElementById('settingsUsdPer1k').value || '0') || 0
+            };
+        }
+
+        async function loadEffectiveCatalogForProject() {
+            const response = await fetch(`/api/catalog/effective?project_id=${projectId}`);
+            if (!response.ok) {
+                throw new Error(`加载 Catalog 失败: HTTP ${response.status}`);
+            }
+            const payload = await response.json();
+            effectiveCatalog = normalizeCatalogShape(payload.catalog || {});
+        }
+
+        function renderCatalogSections() {
+            renderProfiles(effectiveCatalog.llm_profiles);
+            renderExperts(effectiveCatalog.experts, effectiveCatalog.llm_profiles);
+            renderRoutes(effectiveCatalog.routes, effectiveCatalog.experts);
+            applyBudgetPolicyToSettings(effectiveCatalog.budget_policy);
         }
 
         // 更新设置按钮状态和警告横幅
@@ -2437,74 +2608,46 @@
             if (llmType === 'mock') {
                 settingsBtn.classList.add('btn-warning');
                 settingsBtn.title = '当前使用 Mock LLM - 点击配置真实 LLM';
-                // 添加小图标指示器
                 if (!settingsBtn.querySelector('.warning-dot')) {
                     const dot = document.createElement('span');
                     dot.className = 'warning-dot';
                     dot.style.cssText = 'display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ffc107; margin-left: var(--space-xs);';
                     settingsBtn.appendChild(dot);
                 }
-                // 显示警告横幅
-                if (mockWarningBanner) {
-                    mockWarningBanner.style.display = 'block';
-                }
+                if (mockWarningBanner) mockWarningBanner.style.display = 'block';
             } else {
                 settingsBtn.classList.remove('btn-warning');
-                settingsBtn.title = 'LLM 设置';
+                settingsBtn.title = '项目设置';
                 const dot = settingsBtn.querySelector('.warning-dot');
                 if (dot) dot.remove();
-                // 隐藏警告横幅
-                if (mockWarningBanner) {
-                    mockWarningBanner.style.display = 'none';
-                }
+                if (mockWarningBanner) mockWarningBanner.style.display = 'none';
             }
         }
 
-        // 初始化设置按钮状态
         updateSettingsButton();
 
-        settingsBtn.addEventListener('click', () => {
-            document.getElementById('settingsLlmType').value = llmConfig.llm_type || 'mock';
-            document.getElementById('settingsOpenaiKey').value = llmConfig.api_key || '';
-            document.getElementById('settingsAnthropicKey').value = llmConfig.api_key || '';
-            document.getElementById('settingsThirdPartyKey').value = llmConfig.api_key || '';
-            document.getElementById('settingsBaseUrl').value = llmConfig.base_url || '';
-            applyExpertBudgetSettings((projectData && projectData.config) || {});
+        settingsBtn.addEventListener('click', async () => {
+            try {
+                document.getElementById('settingsLlmType').value = llmConfig.llm_type || 'mock';
+                document.getElementById('settingsOpenaiKey').value = llmConfig.api_key || '';
+                document.getElementById('settingsAnthropicKey').value = llmConfig.api_key || '';
+                document.getElementById('settingsThirdPartyKey').value = llmConfig.api_key || '';
+                document.getElementById('settingsBaseUrl').value = llmConfig.base_url || '';
+                document.getElementById('settingsModel').value = llmConfig.model || '';
+                showSettingsPanel();
 
-            // 如果是 Mock LLM，显示警告
-            if (llmConfig.llm_type === 'mock' || !llmConfig.llm_type) {
-                const mockWarning = document.createElement('div');
-                mockWarning.style.cssText = 'background: #fff3cd; border: 1px solid #ffc107; border-radius: var(--radius-sm); padding: var(--space-md); margin-bottom: var(--space-md); color: #856404;';
-                mockWarning.innerHTML = `
-                    <div style="display: flex; gap: var(--space-sm); align-items: center;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
-                        <div>
-                            <strong>当前使用 Mock LLM（模拟模式）</strong><br>
-                            <small>只能生成 README 文档，无法生成真实代码。请在下方配置真实的 LLM API Key。</small>
-                        </div>
-                    </div>
-                `;
-                // 插入到模态框顶部
-                const modalContent = settingsModal.querySelector('.modal-content');
-                modalContent.insertBefore(mockWarning, modalContent.firstChild);
+                await loadEffectiveCatalogForProject();
+                renderCatalogSections();
+                settingsModal.style.display = 'flex';
+            } catch (error) {
+                console.error('打开设置失败:', error);
+                addMessage('assistant', `❌ 打开设置失败: ${error.message}`);
             }
-
-            document.getElementById('settingsModel').value = llmConfig.model || '';
-            showSettingsPanel();
-            settingsModal.style.display = 'flex';
         });
 
         document.getElementById('settingsLlmType').addEventListener('change', showSettingsPanel);
-
-        document.querySelector('.close-modal').addEventListener('click', () => {
-            settingsModal.style.display = 'none';
-        });
-
-        document.getElementById('cancelSettings').addEventListener('click', () => {
-            settingsModal.style.display = 'none';
-        });
+        document.querySelector('.close-modal').addEventListener('click', () => { settingsModal.style.display = 'none'; });
+        document.getElementById('cancelSettings').addEventListener('click', () => { settingsModal.style.display = 'none'; });
 
         document.getElementById('saveSettings').addEventListener('click', async () => {
             const type = document.getElementById('settingsLlmType').value;
@@ -2518,60 +2661,53 @@
                 llmConfig.base_url = document.getElementById('settingsBaseUrl').value;
                 llmConfig.model = document.getElementById('settingsModel').value;
             }
-            const expert_selection = getExpertSelectionFromSettings();
-            const budget_policy = getBudgetPolicyFromSettings();
             localStorage.setItem('llmConfig', JSON.stringify(llmConfig));
 
+            const catalogPayload = {
+                version: effectiveCatalog?.version || 1,
+                llm_profiles: collectProfilesFromSettings(effectiveCatalog?.llm_profiles || {}),
+                experts: collectExpertsFromSettings(effectiveCatalog?.experts || {}),
+                routes: collectRoutesFromSettings(effectiveCatalog?.routes || {}),
+                budget_policy: collectBudgetPolicyFromSettings()
+            };
+
             try {
-                const expertResponse = await fetch(`/api/projects/${projectId}/experts`, {
+                const catalogResponse = await fetch(`/api/projects/${projectId}/catalog`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ expert_selection })
+                    body: JSON.stringify({ catalog: catalogPayload })
                 });
-                if (!expertResponse.ok) {
-                    throw new Error('保存专家配置失败');
+                if (!catalogResponse.ok) {
+                    const errorText = await catalogResponse.text();
+                    throw new Error(`保存 Catalog 失败: ${errorText}`);
                 }
 
-                const budgetResponse = await fetch(`/api/projects/${projectId}/budget-policy`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ budget_policy })
-                });
-                if (!budgetResponse.ok) {
-                    throw new Error('保存预算策略失败');
-                }
-
-                const response = await fetch(`/api/projects/${projectId}/config`, {
+                const configResponse = await fetch(`/api/projects/${projectId}/config`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        ...llmConfig,
-                        expert_selection,
-                        budget_policy
+                        ...((projectData && projectData.config) || {}),
+                        ...llmConfig
                     })
                 });
-                if (response.ok) {
-                    settingsModal.style.display = 'none';
-                    if (projectData) {
-                        projectData.config = {
-                            ...(projectData.config || {}),
-                            ...llmConfig,
-                            expert_selection,
-                            budget_policy
-                        };
-                    }
-                    addMessage('assistant', '设置已保存！配置将在下次生成代码时生效。');
-                    // 更新设置按钮状态
-                    updateSettingsButton();
-                } else {
-                    addMessage('assistant', '保存设置失败，请重试。');
+                if (!configResponse.ok) {
+                    throw new Error('保存 System LLM 配置失败');
                 }
+
+                if (projectData) {
+                    projectData.config = {
+                        ...(projectData.config || {}),
+                        ...llmConfig
+                    };
+                }
+                settingsModal.style.display = 'none';
+                updateSettingsButton();
+                addMessage('assistant', '✅ 设置已保存：LLM Profiles / Experts / Routing + Budget 已独立更新。');
             } catch (error) {
                 console.error('保存设置失败:', error);
-                addMessage('assistant', '保存设置失败，请重试。');
+                addMessage('assistant', `❌ 保存设置失败: ${error.message}`);
             }
         });
-
         // Mock 警告横幅事件监听器
         document.getElementById('closeMockWarning').addEventListener('click', () => {
             const mockWarningBanner = document.getElementById('mockWarningBanner');
