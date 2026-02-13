@@ -189,6 +189,27 @@ class TaskStorage:
             task.requirement = requirement
             task.updated_at = now
 
+    def update_config(self, task_id: str, config_patch: Dict[str, Any]) -> Optional[TaskRecord]:
+        """更新任务配置（浅合并）"""
+        task = self.get_task(task_id)
+        if not task:
+            return None
+
+        now = datetime.now().isoformat()
+        merged_config = dict(task.config or {})
+        merged_config.update(config_patch or {})
+
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "UPDATE tasks SET config = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(merged_config, ensure_ascii=False), now, task_id)
+            )
+            conn.commit()
+
+        task.config = merged_config
+        task.updated_at = now
+        return task
+
     def update_plan(self, task_id: str, plan: Dict[str, Any], plan_status: str = "pending"):
         """更新项目计划"""
         now = datetime.now().isoformat()

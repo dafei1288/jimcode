@@ -55,10 +55,12 @@ from agent_framework import (
     AnthropicClient,
     ThirdPartyLLMClient
 )
+from agent_framework.core import ExpertRegistry, classify_change_impact
 from task_storage import task_storage, TaskStatus
 from docker_manager import docker_manager
 
 app = FastAPI(title="多智能体软件开发框架 - Web UI")
+expert_registry = ExpertRegistry()
 
 EXCLUDED_PATHS = {"node_modules", "__pycache__", ".git", ".venv", "dist", "build", ".mypy_cache"}
 MAX_FILE_BYTES = 200_000
@@ -71,6 +73,38 @@ def _safe_project_path(base_dir: str, relative_path: str) -> str:
     if not target.startswith(base_dir):
         raise ValueError("Invalid path")
     return target
+
+
+def _guess_touched_files(text: str) -> List[str]:
+    """从用户输入中提取可能涉及的文件路径（启发式）。"""
+    if not text:
+        return []
+    candidates = set()
+    for match in re.findall(r"[\w./-]+\.[A-Za-z0-9]+", text):
+        if "/" in match or "." in match:
+            candidates.add(match.strip())
+    return sorted(candidates)
+
+
+def _detect_api_change(text: str) -> bool:
+    text_lower = (text or "").lower()
+    keywords = ["api", "接口", "endpoint", "route", "schema", "数据库", "db", "sql", "migration"]
+    return any(kw in text_lower for kw in keywords)
+
+
+def _detect_resource_change(text: str) -> bool:
+    text_lower = (text or "").lower()
+    keywords = ["docker", "compose", "部署", "端口", "port", "env", "环境变量", "cpu", "内存", "容器"]
+    return any(kw in text_lower for kw in keywords)
+
+
+def decide_modify_intent(impact: str) -> str:
+    """将影响等级映射到后续执行路径。"""
+    if impact == "micro_fix":
+        return "micro_fix_direct"
+    if impact == "module_change":
+        return "modify_module"
+    return "modify"
 
 # ==================== 新增：Dashboard 和 Project 页面路由 ====================
 
@@ -242,20 +276,62 @@ async def update_project_config(project_id: str, config: dict = Body(...)):
     if not task:
         return {"error": "项目不存在"}, 404
 
-    # 更新配置
-    task.config.update(config)
-    # 这里需要调用 task_storage 的更新方法，但当前没有
-    # 暂时直接更新数据库
-    import sqlite3
-    conn = sqlite3.connect(task_storage.db_path)
-    conn.execute(
-        "UPDATE tasks SET config = ? WHERE id = ?",
-        (json.dumps(task.config), project_id)
-    )
-    conn.commit()
-    conn.close()
+    updated = task_storage.update_config(project_id, config)
+    if not updated:
+        return {"error": "更新配置失败"}, 500
 
-    return {"success": True, "config": task.config}
+    return {"success": True, "config": updated.config}
+
+
+@app.get("/api/expert-catalog")
+async def get_expert_catalog():
+    """获取可用专家目录"""
+    return {
+        "experts": expert_registry.list_experts(),
+        "default_route": expert_registry.get_default_route()
+    }
+
+
+@app.put("/api/projects/{project_id}/experts")
+async def update_project_experts(project_id: str, data: dict = Body(...)):
+    """更新项目专家主备配置"""
+    task = task_storage.get_task(project_id)
+    if not task:
+        return {"error": "项目不存在"}, 404
+
+    expert_selection = data.get("expert_selection", data)
+    if not isinstance(expert_selection, dict):
+        return {"error": "expert_selection 必须是对象"}, 400
+
+    updated = task_storage.update_config(project_id, {"expert_selection": expert_selection})
+    if not updated:
+        return {"error": "更新专家配置失败"}, 500
+
+    return {
+        "success": True,
+        "expert_selection": updated.config.get("expert_selection", {})
+    }
+
+
+@app.put("/api/projects/{project_id}/budget-policy")
+async def update_budget_policy(project_id: str, data: dict = Body(...)):
+    """更新项目预算策略"""
+    task = task_storage.get_task(project_id)
+    if not task:
+        return {"error": "项目不存在"}, 404
+
+    budget_policy = data.get("budget_policy", data)
+    if not isinstance(budget_policy, dict):
+        return {"error": "budget_policy 必须是对象"}, 400
+
+    updated = task_storage.update_config(project_id, {"budget_policy": budget_policy})
+    if not updated:
+        return {"error": "更新预算策略失败"}, 500
+
+    return {
+        "success": True,
+        "budget_policy": updated.config.get("budget_policy", {})
+    }
 
 
 @app.get("/api/projects/{project_id}/plan")
@@ -523,7 +599,7 @@ async def analyze_user_intent(content: str, project_exists: bool, llm_client) ->
 
                 intent = result.get("intent", "unclear")
                 # 验证 intent 是否合法
-                valid_intents = ["create", "modify", "deploy", "redeploy", "stop", "unclear"]
+                valid_intents = ["create", "modify", "modify_module", "deploy", "redeploy", "stop", "unclear"]
                 if intent not in valid_intents:
                     intent = "unclear"
 
@@ -733,13 +809,43 @@ async def handle_project_chat(websocket: WebSocket, project_id: str, content: st
 
         elif intent == "modify":
             # 修改代码
-            print(f"[DEBUG] 路径: 修改代码 + 部署")
+            touched_files = _guess_touched_files(requirement or content)
+            impact = classify_change_impact(
+                requirement or content,
+                touched_files=touched_files,
+                has_api_change=_detect_api_change(requirement or content),
+                has_resource_change=_detect_resource_change(requirement or content),
+            )
+            route_intent = decide_modify_intent(impact)
+
+            print(f"[DEBUG] 路径: 修改代码，影响等级={impact}, route={route_intent}")
+            await websocket.send_json({
+                "type": "log",
+                "data": f"变更影响等级: {impact}"
+            })
+
+            if route_intent == "micro_fix_direct":
+                await websocket.send_json({
+                    "type": "log",
+                    "data": "检测为微修复，直接修改并部署..."
+                })
+                await modify_project_code(requirement or content, output_dir, websocket, project_id)
+                await deploy_project(project_name, output_dir, websocket, project_id)
+                return
+
             await websocket.send_json({
                 "type": "log",
                 "data": "正在生成修改计划..."
             })
+            await generate_project_plan(requirement or content, websocket, project_id, intent=route_intent)
+            return
 
-            await generate_project_plan(requirement or content, websocket, project_id, intent="modify")
+        elif intent == "modify_module":
+            await websocket.send_json({
+                "type": "log",
+                "data": "正在生成模块修改计划..."
+            })
+            await generate_project_plan(requirement or content, websocket, project_id, intent="modify_module")
             return
 
         else:
@@ -803,6 +909,8 @@ async def generate_project_plan(requirement: str, websocket: WebSocket, project_
         llm_client=llm_client,
         output_dir=task.output_dir,
         max_iterations=1,
+        expert_selection=config.get("expert_selection"),
+        budget_policy=config.get("budget_policy"),
         enable_testing=False,
         enable_bug_fix=False,
         enable_evaluation=False,
@@ -907,7 +1015,7 @@ async def execute_confirmed_plan(websocket: WebSocket, project_id: str):
     except RuntimeError:
         pass
 
-    if intent == "modify":
+    if intent in {"modify", "modify_module"}:
         await modify_project_code(requirement, output_dir, websocket, project_id)
     else:
         await generate_project_code(requirement, output_dir, websocket, project_id, plan_override=plan)
@@ -961,6 +1069,8 @@ async def generate_project_code(requirement: str, output_dir: str, websocket: We
         llm_client=llm_client,
         output_dir=output_dir,
         max_iterations=1,
+        expert_selection=config.get("expert_selection"),
+        budget_policy=config.get("budget_policy"),
         enable_testing=False,
         enable_bug_fix=False,
         enable_evaluation=False,
@@ -2452,6 +2562,8 @@ async def generate_project_with_agents(requirement: str, output_dir: str, websoc
             llm_client=llm,
             output_dir=output_dir,
             max_iterations=1,
+            expert_selection=config.get("expert_selection"),
+            budget_policy=config.get("budget_policy"),
             enable_testing=False,
             enable_bug_fix=False,
             enable_evaluation=False,
@@ -2859,6 +2971,8 @@ async def execute_generation(websocket: WebSocket, config: dict, resume_task_id:
             llm_client=llm_client,
             output_dir=output_dir,
             max_iterations=config.get("max_iterations", 2),
+            expert_selection=config.get("expert_selection"),
+            budget_policy=config.get("budget_policy"),
             enable_testing=config.get("enable_testing", True),
             enable_bug_fix=config.get("enable_bug_fix", True),
             enable_evaluation=config.get("enable_evaluation", True),

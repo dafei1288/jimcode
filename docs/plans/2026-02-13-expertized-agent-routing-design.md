@@ -189,3 +189,33 @@ Web UI
 - 老项目若无专家配置，自动回退默认专家组合。
 - 保留原有配置字段，新增字段增量启用。
 - 提供开关按项目灰度启用新路由。
+
+## 13. 实现落地差异（2026-02-13）
+
+### 13.1 已落地模块与接口
+
+- Core 模块已新增并接入：
+  - `expert_registry`（角色主备解析 + 默认回退）
+  - `policy_engine`（`micro_fix/module_change/system_change` 分类）
+  - `project_lead`（主备路由与失败回退）
+  - `audit_governor`（预算动作：allow/warn/degrade/switch/block）
+- Web API 已新增：
+  - `GET /api/expert-catalog`
+  - `PUT /api/projects/{project_id}/experts`
+  - `PUT /api/projects/{project_id}/budget-policy`
+- Modify 路由已接入影响分级：
+  - `micro_fix` 直接修改并部署
+  - `module_change` 走 `modify_module` 计划
+  - `system_change` 走 `modify` 计划
+- 部署层已支持读取 `resource_plan.json`（优先宿主端口 + 运行时环境变量注入）。
+
+### 13.2 已确认延后项
+
+- Docker Compose 场景下对 `resource_plan` 的强约束改写（当前仍以 compose 文件为主）。
+- 审计策略尚未接入真实模型价格表（当前为可配置单价估算）。
+- UI 暂为基础配置面板，尚未提供独立审计态势可视化。
+
+### 13.3 已知限制
+
+- 专家 ID 若在当前运行时未注册实际开发 Agent，会自动回退默认路由。
+- `resource_plan` 的 `container_port` 当前仅做解析，不强制改写现有项目启动命令。

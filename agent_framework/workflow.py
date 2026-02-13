@@ -11,6 +11,9 @@ from .core.llm_client import BaseLLMClient, MockLLMClient
 from .core.tools import ToolRegistry, FileTool, CommandTool, CodeCheckerTool
 from .core.task_manager import TaskManager, Task, TaskStatus, BugTracker, BugStatus
 from .core.agent import BaseAgent
+from .core.project_lead import ProjectLead
+from .core.audit_governor import AuditGovernor
+from .core.expert_registry import ExpertRegistry
 from .agents.planner import PlannerAgent
 from .agents.developer import DeveloperAgent
 from .agents.judge import JudgeAgent
@@ -33,6 +36,8 @@ class MultiAgentWorkflow:
         llm_client: Optional[BaseLLMClient] = None,
         output_dir: str = "./output",
         max_iterations: int = 3,
+        expert_selection: Optional[Dict] = None,
+        budget_policy: Optional[Dict] = None,
         enable_testing: bool = True,
         enable_bug_fix: bool = True,
         enable_evaluation: bool = True,
@@ -66,15 +71,27 @@ class MultiAgentWorkflow:
 
         # Bug 追踪器
         self.bug_tracker = BugTracker(self.task_manager)
+        self.project_lead = ProjectLead()
+        self.audit_governor = AuditGovernor(policy=budget_policy or {})
+        self.expert_registry = ExpertRegistry()
 
         # 执行状态
         self.current_iteration = 0
+        default_route = self._build_expert_route(expert_selection)
         self.context = {
             "project_name": project_name,
             "output_dir": self.output_dir,  # Add output_dir to context
             "task_results": {},
             "revision_count": {},
-            "bugs_discovered": []
+            "bugs_discovered": [],
+            "project_lead": {
+                "expert_route": default_route,
+                "failed_agents": []
+            },
+            "audit_governor": {
+                "last_action": "allow",
+                "latest_task_cost_usd": 0.0
+            }
         }
 
         # 监控指标
@@ -87,6 +104,11 @@ class MultiAgentWorkflow:
                 "prompt_tokens": 0,
                 "completion_tokens": 0,
                 "total_tokens": 0
+            },
+            "audit": {
+                "last_action": "allow",
+                "latest_task_cost_usd": 0.0,
+                "total_estimated_cost_usd": 0.0
             },
             "current_phase": None,
             "progress": {
@@ -274,13 +296,31 @@ class MultiAgentWorkflow:
 
     def add_token_usage(self, prompt_tokens: int, completion_tokens: int):
         """添加 Token 使用统计"""
+        new_tokens = prompt_tokens + completion_tokens
         self.metrics["tokens"]["prompt_tokens"] += prompt_tokens
         self.metrics["tokens"]["completion_tokens"] += completion_tokens
-        self.metrics["tokens"]["total_tokens"] += prompt_tokens + completion_tokens
+        self.metrics["tokens"]["total_tokens"] += new_tokens
+
+        task_cost_usd = self._estimate_token_cost(new_tokens)
+        action = self.audit_governor.evaluate_after_usage(task_cost_usd=task_cost_usd)
+        self.metrics["audit"]["latest_task_cost_usd"] = round(task_cost_usd, 6)
+        self.metrics["audit"]["last_action"] = action
+        self.metrics["audit"]["total_estimated_cost_usd"] = round(
+            self.metrics["audit"]["total_estimated_cost_usd"] + task_cost_usd,
+            6
+        )
+        self.context["audit_governor"]["last_action"] = action
+        self.context["audit_governor"]["latest_task_cost_usd"] = round(task_cost_usd, 6)
 
         if self.on_token_usage:
             self.on_token_usage(self.metrics["tokens"])
         self._notify_progress("token_update", {"tokens": self.metrics["tokens"]})
+
+    def _estimate_token_cost(self, tokens: int) -> float:
+        """按策略估算 token 成本，默认每 1K token 0.002 USD。"""
+        policy = self.audit_governor.policy or {}
+        per_1k = float(policy.get("usd_per_1k_tokens", 0.002) or 0.002)
+        return (max(tokens, 0) / 1000.0) * per_1k
 
     def _notify_progress(self, event_type: str, data: dict):
         """通知进度更新"""
@@ -364,6 +404,41 @@ class MultiAgentWorkflow:
             "devops-01", "devops", self.llm, self.tools
         )
         self.agents["devops-01"].on_token_usage = report_token_usage
+
+    def _build_default_expert_route(self) -> Dict[str, Dict[str, Optional[str]]]:
+        """基于内置 Agent 构建默认 primary/backup 路由。"""
+        return {
+            "backend": {
+                "primary": "backend-01" if "backend-01" in self.agents else None,
+                "backup": "backend-02" if "backend-02" in self.agents else None,
+            },
+            "frontend": {
+                "primary": "frontend-01" if "frontend-01" in self.agents else None,
+                "backup": "frontend-02" if "frontend-02" in self.agents else None,
+            },
+            "test": {
+                "primary": "tester-01" if "tester-01" in self.agents else None,
+                "backup": None,
+            },
+            "devops": {
+                "primary": "devops-01" if "devops-01" in self.agents else None,
+                "backup": None,
+            },
+        }
+
+    def _build_expert_route(self, expert_selection: Optional[Dict] = None) -> Dict[str, Dict[str, Optional[str]]]:
+        """构建项目级专家路由，优先使用传入配置。"""
+        project_config = {"expert_selection": expert_selection or {}}
+        roles = ["backend", "frontend", "test", "devops"]
+        route: Dict[str, Dict[str, Optional[str]]] = {}
+
+        for role in roles:
+            resolved = self.expert_registry.resolve_role(role, project_config)
+            primary = (resolved.get("primary") or {}).get("id")
+            backup = (resolved.get("backup") or {}).get("id")
+            route[role] = {"primary": primary, "backup": backup}
+
+        return route
 
     def run(self, requirement: str, plan_only: bool = False, plan_override: Optional[Dict] = None) -> Dict:
         """
@@ -926,17 +1001,31 @@ class MultiAgentWorkflow:
 
     def _assign_agent(self, task: Task) -> Optional[DeveloperAgent]:
         """为任务分配合适的 Agent"""
-        # 映射任务类型到 Agent 角色
-        type_map = {
+        project_lead_ctx = self.context.get("project_lead", {})
+        route_cfg = project_lead_ctx.get("expert_route", {})
+        failed_agents = set(project_lead_ctx.get("failed_agents", []))
+
+        routed_agent_id = self.project_lead.route_task(
+            task.task_type,
+            route_cfg,
+            failed_agents=failed_agents,
+        )
+        if routed_agent_id and routed_agent_id in self.agents and routed_agent_id not in failed_agents:
+            return self.agents[routed_agent_id]
+
+        # 回退到固定映射，确保向后兼容。
+        fallback_map = {
             "backend": ["backend-01", "backend-02"],
             "frontend": ["frontend-01", "frontend-02"],
             "test": ["tester-01"],
-            "devops": ["devops-01"]
+            "devops": ["devops-01"],
         }
 
-        candidates = type_map.get(task.task_type, [])
+        for agent_id in fallback_map.get(task.task_type, []):
+            if agent_id in self.agents and agent_id not in failed_agents:
+                return self.agents[agent_id]
 
-        for agent_id in candidates:
+        for agent_id in fallback_map.get(task.task_type, []):
             if agent_id in self.agents:
                 return self.agents[agent_id]
 

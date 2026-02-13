@@ -2311,6 +2311,67 @@
                         <input type="text" id="settingsModel" placeholder="deepseek-chat" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
                     </div>
                 </div>
+                <div style="height: 1px; background: var(--border-color); margin: var(--space-lg) 0;"></div>
+                <div style="margin-bottom: var(--space-md);">
+                    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">专家主备设置</div>
+                    <div class="form-group" style="margin-bottom: var(--space-sm);">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">后端 Primary</label>
+                        <select id="settingsBackendPrimary" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            <option value="backend-01">backend-01</option>
+                            <option value="backend-02">backend-02</option>
+                            <option value="backend-java-01">backend-java-01</option>
+                            <option value="backend-python-01">backend-python-01</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: var(--space-sm);">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">后端 Backup</label>
+                        <select id="settingsBackendBackup" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            <option value="">无</option>
+                            <option value="backend-01">backend-01</option>
+                            <option value="backend-02">backend-02</option>
+                            <option value="backend-java-01">backend-java-01</option>
+                            <option value="backend-python-01">backend-python-01</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: var(--space-sm);">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">前端 Primary</label>
+                        <select id="settingsFrontendPrimary" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            <option value="frontend-01">frontend-01</option>
+                            <option value="frontend-02">frontend-02</option>
+                            <option value="frontend-react-01">frontend-react-01</option>
+                            <option value="frontend-vue-01">frontend-vue-01</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">前端 Backup</label>
+                        <select id="settingsFrontendBackup" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            <option value="">无</option>
+                            <option value="frontend-01">frontend-01</option>
+                            <option value="frontend-02">frontend-02</option>
+                            <option value="frontend-react-01">frontend-react-01</option>
+                            <option value="frontend-vue-01">frontend-vue-01</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-bottom: var(--space-md);">
+                    <div style="font-size: 0.95rem; font-weight: 600; margin-bottom: var(--space-sm); color: var(--text-primary);">预算策略</div>
+                    <div class="form-group" style="margin-bottom: var(--space-sm);">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">模式</label>
+                        <select id="settingsBudgetMode" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                            <option value="balanced">balanced</option>
+                            <option value="strict">strict</option>
+                            <option value="aggressive">aggressive</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: var(--space-sm);">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">项目预算（USD）</label>
+                        <input type="number" id="settingsProjectBudget" min="0" step="0.1" value="8.0" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; color: var(--text-secondary);">单任务预算（USD）</label>
+                        <input type="number" id="settingsPerTaskBudget" min="0" step="0.01" value="0.5" style="width: 100%; padding: var(--space-sm); background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary);">
+                    </div>
+                </div>
                 <div style="display: flex; gap: var(--space-sm); margin-top: var(--space-lg);">
                     <button class="btn btn-secondary" id="cancelSettings" style="flex: 1;">取消</button>
                     <button class="btn btn-primary" id="saveSettings" style="flex: 1;">保存</button>
@@ -2329,6 +2390,43 @@
             if (type === 'openai') document.getElementById('openaiSettings').style.display = 'block';
             else if (type === 'anthropic') document.getElementById('anthropicSettings').style.display = 'block';
             else if (type === 'third_party') document.getElementById('thirdPartySettings').style.display = 'block';
+        }
+
+        function getExpertSelectionFromSettings() {
+            return {
+                backend: {
+                    primary: document.getElementById('settingsBackendPrimary').value || null,
+                    backup: document.getElementById('settingsBackendBackup').value || null
+                },
+                frontend: {
+                    primary: document.getElementById('settingsFrontendPrimary').value || null,
+                    backup: document.getElementById('settingsFrontendBackup').value || null
+                }
+            };
+        }
+
+        function getBudgetPolicyFromSettings() {
+            return {
+                mode: document.getElementById('settingsBudgetMode').value || 'balanced',
+                project_budget_usd: parseFloat(document.getElementById('settingsProjectBudget').value || '0') || 0,
+                per_task_budget_usd: parseFloat(document.getElementById('settingsPerTaskBudget').value || '0') || 0
+            };
+        }
+
+        function applyExpertBudgetSettings(config = {}) {
+            const expert = config.expert_selection || {};
+            const backend = expert.backend || {};
+            const frontend = expert.frontend || {};
+            const budget = config.budget_policy || {};
+
+            document.getElementById('settingsBackendPrimary').value = backend.primary || 'backend-01';
+            document.getElementById('settingsBackendBackup').value = backend.backup || '';
+            document.getElementById('settingsFrontendPrimary').value = frontend.primary || 'frontend-01';
+            document.getElementById('settingsFrontendBackup').value = frontend.backup || '';
+
+            document.getElementById('settingsBudgetMode').value = budget.mode || 'balanced';
+            document.getElementById('settingsProjectBudget').value = budget.project_budget_usd ?? 8.0;
+            document.getElementById('settingsPerTaskBudget').value = budget.per_task_budget_usd ?? 0.5;
         }
 
         // 更新设置按钮状态和警告横幅
@@ -2371,6 +2469,7 @@
             document.getElementById('settingsAnthropicKey').value = llmConfig.api_key || '';
             document.getElementById('settingsThirdPartyKey').value = llmConfig.api_key || '';
             document.getElementById('settingsBaseUrl').value = llmConfig.base_url || '';
+            applyExpertBudgetSettings((projectData && projectData.config) || {});
 
             // 如果是 Mock LLM，显示警告
             if (llmConfig.llm_type === 'mock' || !llmConfig.llm_type) {
@@ -2392,7 +2491,6 @@
                 modalContent.insertBefore(mockWarning, modalContent.firstChild);
             }
 
-            settingsModal.style.display = 'flex';
             document.getElementById('settingsModel').value = llmConfig.model || '';
             showSettingsPanel();
             settingsModal.style.display = 'flex';
@@ -2420,17 +2518,48 @@
                 llmConfig.base_url = document.getElementById('settingsBaseUrl').value;
                 llmConfig.model = document.getElementById('settingsModel').value;
             }
+            const expert_selection = getExpertSelectionFromSettings();
+            const budget_policy = getBudgetPolicyFromSettings();
             localStorage.setItem('llmConfig', JSON.stringify(llmConfig));
 
-            // 更新后端项目配置
             try {
+                const expertResponse = await fetch(`/api/projects/${projectId}/experts`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ expert_selection })
+                });
+                if (!expertResponse.ok) {
+                    throw new Error('保存专家配置失败');
+                }
+
+                const budgetResponse = await fetch(`/api/projects/${projectId}/budget-policy`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ budget_policy })
+                });
+                if (!budgetResponse.ok) {
+                    throw new Error('保存预算策略失败');
+                }
+
                 const response = await fetch(`/api/projects/${projectId}/config`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(llmConfig)
+                    body: JSON.stringify({
+                        ...llmConfig,
+                        expert_selection,
+                        budget_policy
+                    })
                 });
                 if (response.ok) {
                     settingsModal.style.display = 'none';
+                    if (projectData) {
+                        projectData.config = {
+                            ...(projectData.config || {}),
+                            ...llmConfig,
+                            expert_selection,
+                            budget_policy
+                        };
+                    }
                     addMessage('assistant', '设置已保存！配置将在下次生成代码时生效。');
                     // 更新设置按钮状态
                     updateSettingsButton();

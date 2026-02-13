@@ -16,6 +16,10 @@ from .self_healing import (
     VerificationResult,
     FixResult,
 )
+from .expert_registry import ExpertRegistry
+from .policy_engine import classify_change_impact
+from .project_lead import ProjectLead
+from .audit_governor import AuditGovernor
 
 __all__ = [
     'DynamicCodeGenerator',
@@ -30,4 +34,8 @@ __all__ = [
     'CodeVerifier',
     'VerificationResult',
     'FixResult',
+    'ExpertRegistry',
+    'classify_change_impact',
+    'ProjectLead',
+    'AuditGovernor',
 ]

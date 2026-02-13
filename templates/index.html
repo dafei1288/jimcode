@@ -942,6 +942,74 @@
                                 </div>
 
                                 <div class="form-group">
+                                    <label class="form-label">专家主备设置</label>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label class="form-label" for="backend_primary">Backend Primary</label>
+                                            <select id="backend_primary" class="form-select">
+                                                <option value="backend-01">backend-01</option>
+                                                <option value="backend-02">backend-02</option>
+                                                <option value="backend-java-01">backend-java-01</option>
+                                                <option value="backend-python-01">backend-python-01</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="backend_backup">Backend Backup</label>
+                                            <select id="backend_backup" class="form-select">
+                                                <option value="">无</option>
+                                                <option value="backend-01">backend-01</option>
+                                                <option value="backend-02">backend-02</option>
+                                                <option value="backend-java-01">backend-java-01</option>
+                                                <option value="backend-python-01">backend-python-01</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label class="form-label" for="frontend_primary">Frontend Primary</label>
+                                            <select id="frontend_primary" class="form-select">
+                                                <option value="frontend-01">frontend-01</option>
+                                                <option value="frontend-02">frontend-02</option>
+                                                <option value="frontend-react-01">frontend-react-01</option>
+                                                <option value="frontend-vue-01">frontend-vue-01</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="frontend_backup">Frontend Backup</label>
+                                            <select id="frontend_backup" class="form-select">
+                                                <option value="">无</option>
+                                                <option value="frontend-01">frontend-01</option>
+                                                <option value="frontend-02">frontend-02</option>
+                                                <option value="frontend-react-01">frontend-react-01</option>
+                                                <option value="frontend-vue-01">frontend-vue-01</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">预算策略</label>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label class="form-label" for="budget_mode">模式</label>
+                                            <select id="budget_mode" class="form-select">
+                                                <option value="balanced">balanced</option>
+                                                <option value="strict">strict</option>
+                                                <option value="aggressive">aggressive</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="project_budget_usd">项目预算（USD）</label>
+                                            <input type="number" id="project_budget_usd" class="form-input" value="8.0" min="0" step="0.1">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="per_task_budget_usd">单任务预算（USD）</label>
+                                            <input type="number" id="per_task_budget_usd" class="form-input" value="0.5" min="0" step="0.01">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
                                     <label class="form-label" for="requirement">项目需求描述</label>
                                     <textarea id="requirement" name="requirement" class="form-textarea" placeholder="描述你想要开发的应用，包括主要功能、技术栈偏好等..." required></textarea>
                                 </div>
@@ -1535,7 +1603,22 @@
                 enable_bug_fix: document.getElementById('enable_bug_fix').checked,
                 enable_evaluation: document.getElementById('enable_evaluation').checked,
                 generate_readme: document.getElementById('generate_readme').checked,
-                generate_design_doc: document.getElementById('generate_design_doc').checked
+                generate_design_doc: document.getElementById('generate_design_doc').checked,
+                expert_selection: {
+                    backend: {
+                        primary: document.getElementById('backend_primary').value || null,
+                        backup: document.getElementById('backend_backup').value || null
+                    },
+                    frontend: {
+                        primary: document.getElementById('frontend_primary').value || null,
+                        backup: document.getElementById('frontend_backup').value || null
+                    }
+                },
+                budget_policy: {
+                    mode: document.getElementById('budget_mode').value || 'balanced',
+                    project_budget_usd: parseFloat(document.getElementById('project_budget_usd').value || '0') || 0,
+                    per_task_budget_usd: parseFloat(document.getElementById('per_task_budget_usd').value || '0') || 0
+                }
             };
 
             if (llmType === 'openai') config.api_key = document.getElementById('openai_key').value;

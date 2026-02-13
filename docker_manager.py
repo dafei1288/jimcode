@@ -10,7 +10,7 @@ import logging
 import os
 import re
 import subprocess
-from typing import Dict, Optional, List, Union
+from typing import Dict, Optional, List, Union, Any
 from dataclasses import dataclass
 from enum import Enum
 
@@ -147,16 +147,15 @@ class DockerManager:
                 return port
         raise RuntimeError("没有可用端口")
 
-    def _reserve_port(self, exclude_ports: Optional[set] = None):
+    def _reserve_port(self, exclude_ports: Optional[set] = None, preferred_port: Optional[int] = None):
         """预占用一个可用端口，返回 (port, socket)"""
         if exclude_ports is None:
             exclude_ports = set()
         import socket
-        for port in range(*self.port_range):
-            if port in exclude_ports:
-                continue
-            if port in self.used_ports:
-                continue
+
+        def _try_bind_port(port: int):
+            if port in exclude_ports or port in self.used_ports:
+                return None
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             try:
                 sock.bind(('0.0.0.0', port))
@@ -167,7 +166,17 @@ class DockerManager:
                 return port, sock
             except OSError:
                 sock.close()
-                continue
+                return None
+
+        if preferred_port:
+            bound = _try_bind_port(preferred_port)
+            if bound:
+                return bound
+
+        for port in range(*self.port_range):
+            bound = _try_bind_port(port)
+            if bound:
+                return bound
         raise RuntimeError("没有可用端口")
 
     def _release_reserved_port(self, port: Optional[int], sock) -> None:
@@ -738,6 +747,49 @@ class DockerManager:
             logger.warning(f"读取 .project-info.json 失败: {e}")
             return None
 
+    def _read_resource_plan(self, project_path: str) -> Dict[str, Any]:
+        """读取 resource_plan.json（可选）。"""
+        plan_path = os.path.join(project_path, "resource_plan.json")
+        if not os.path.exists(plan_path):
+            return {}
+        try:
+            with open(plan_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                return data
+        except Exception as e:
+            logger.warning(f"读取 resource_plan.json 失败: {e}")
+        return {}
+
+    def _resolve_resource_plan(self, project_path: str, role: str) -> Dict[str, Any]:
+        """解析指定角色的资源计划，返回标准化字典。"""
+        plan = self._read_resource_plan(project_path)
+        role_cfg = {}
+        if isinstance(plan.get(role), dict):
+            role_cfg = plan.get(role, {})
+        elif isinstance(plan.get("default"), dict):
+            role_cfg = plan.get("default", {})
+
+        result: Dict[str, Any] = {}
+        if "port" in role_cfg:
+            port = self._coerce_port(role_cfg.get("port"), 0)
+            if port > 0:
+                result["port"] = port
+        if "container_port" in role_cfg:
+            container_port = self._coerce_port(role_cfg.get("container_port"), 0)
+            if container_port > 0:
+                result["container_port"] = container_port
+        env = role_cfg.get("env", {})
+        if isinstance(env, dict):
+            result["env"] = {
+                str(k): str(v)
+                for k, v in env.items()
+                if v is not None
+            }
+        else:
+            result["env"] = {}
+        return result
+
     def _detect_fullstack_project(self, project_path: str) -> Dict[str, str]:
         """检测是否是全栈项目，返回 {'backend': 'python'|'node', 'frontend': path}
 
@@ -843,14 +895,18 @@ class DockerManager:
             backend_container = await self._build_single_service(
                 f"{project_name}-backend",
                 project_path,
-                fullstack_info['backend']
+                fullstack_info['backend'],
+                service_role="backend",
+                resource_plan_root=project_path
             )
 
             # 构建前端
             frontend_container = await self._build_single_service(
                 f"{project_name}-frontend",
                 fullstack_info['frontend'],
-                "node"
+                "node",
+                service_role="frontend",
+                resource_plan_root=project_path
             )
 
             return {
@@ -896,35 +952,62 @@ class DockerManager:
             raise RuntimeError(f"无法检测项目类型。\n诊断信息:\n" + "\n".join(error_details))
 
         if project_type == "node":
-            return await self._build_node_project(project_name, project_path)
+            return await self._build_node_project(project_name, project_path, resource_plan_root=project_path)
         elif project_type == "python":
-            return await self._build_python_project(project_name, project_path)
+            return await self._build_python_project(project_name, project_path, resource_plan_root=project_path)
         else:
             raise RuntimeError(f"不支持的项目类型: {project_type}")
 
-    async def _build_single_service(self, service_name: str, service_path: str, service_type: str):
+    async def _build_single_service(
+        self,
+        service_name: str,
+        service_path: str,
+        service_type: str,
+        service_role: Optional[str] = None,
+        resource_plan_root: Optional[str] = None
+    ):
         """构建单个服务（前后端通用）"""
         if service_type == "node":
-            return await self._build_node_project(service_name, service_path)
+            return await self._build_node_project(
+                service_name,
+                service_path,
+                service_role=service_role,
+                resource_plan_root=resource_plan_root or service_path
+            )
         elif service_type == "python":
-            return await self._build_python_project(service_name, service_path)
+            return await self._build_python_project(
+                service_name,
+                service_path,
+                service_role=service_role,
+                resource_plan_root=resource_plan_root or service_path
+            )
         else:
             raise RuntimeError(f"不支持的服务类型: {service_type}")
 
-    async def _build_node_project(self, project_name: str, project_path: str) -> ContainerInfo:
+    async def _build_node_project(
+        self,
+        project_name: str,
+        project_path: str,
+        service_role: Optional[str] = None,
+        resource_plan_root: Optional[str] = None
+    ) -> ContainerInfo:
         """构建 Node.js 项目 - 优先使用 .project-info.json 中的配置"""
         # 读取项目元数据（如果存在）
         project_info = self._read_project_info(project_path)
+        app_kind = self._detect_node_app_kind(project_path)
+        role = service_role or (app_kind if app_kind in {"frontend", "backend"} else "default")
+        resource_plan = self._resolve_resource_plan(resource_plan_root or project_path, role)
+        resource_env = resource_plan.get("env", {})
+
         if project_info:
+            project_info = dict(project_info)
+            if resource_plan.get("container_port"):
+                project_info["port"] = resource_plan["container_port"]
             logger.info(f"使用 .project-info.json 配置: {project_info}")
             print(f"[INFO] 使用项目元数据配置: project_type={project_info.get('project_type')}, port={project_info.get('port')}")
         else:
             logger.info("未找到 .project-info.json，使用默认配置")
             print("[INFO] 未找到项目元数据文件，使用默认配置")
-        container_port = self._coerce_port(
-            project_info.get("port") if project_info else None,
-            DEFAULT_PYTHON_PORT
-        )
         container_port = self._coerce_port(
             project_info.get("port") if project_info else None,
             DEFAULT_NODE_PORT
@@ -963,7 +1046,6 @@ class DockerManager:
         dockerfile_path = os.path.join(project_path, "Dockerfile")
         if not os.path.exists(dockerfile_path):
             self._create_node_dockerfile(project_path)
-        app_kind = self._detect_node_app_kind(project_path)
         if app_kind != "unknown":
             logger.info(f"检测到 Node.js 项目类型: {app_kind}")
 
@@ -973,11 +1055,13 @@ class DockerManager:
         last_error = None
         attempted_ports = set()
         reserved_socket = None
+        preferred_host_port = resource_plan.get("port")
 
         for attempt in range(max_retries):
             selected_new_port = False
             if port is None:
-                port, reserved_socket = self._reserve_port(exclude_ports=attempted_ports)
+                preferred = preferred_host_port if preferred_host_port and preferred_host_port not in attempted_ports else None
+                port, reserved_socket = self._reserve_port(exclude_ports=attempted_ports, preferred_port=preferred)
                 attempted_ports.add(port)
                 selected_new_port = True
 
@@ -994,7 +1078,8 @@ class DockerManager:
                     container_port,
                     port,
                     reserved_socket,
-                    app_kind=app_kind
+                    app_kind=app_kind,
+                    env_vars=resource_env
                 )
             except Exception as e:
                 last_error = e
@@ -1033,7 +1118,17 @@ class DockerManager:
         self._release_reserved_port(port, reserved_socket)
         raise RuntimeError(error_msg)
 
-    async def _build_and_run_node(self, safe_name: str, container_name: str, project_path: str, container_port: int, port: int, reserved_socket=None, app_kind: Optional[str] = None) -> ContainerInfo:
+    async def _build_and_run_node(
+        self,
+        safe_name: str,
+        container_name: str,
+        project_path: str,
+        container_port: int,
+        port: int,
+        reserved_socket=None,
+        app_kind: Optional[str] = None,
+        env_vars: Optional[Dict[str, str]] = None
+    ) -> ContainerInfo:
         """实际构建和运行 Node.js 容器"""
         logger.info(f"构建 Node.js 项目 -> 镜像: {safe_name}, 端口: {port}")
         print(f"[INFO] 构建镜像: {safe_name}:latest")
@@ -1057,6 +1152,7 @@ class DockerManager:
                 image,
                 name=container_name,
                 ports={f"{container_port}/tcp": port},
+                environment=env_vars or None,
                 detach=True,
                 auto_remove=False
             )
@@ -1070,6 +1166,7 @@ class DockerManager:
                     image,
                     name=container_name,
                     ports={f"{container_port}/tcp": port},
+                    environment=env_vars or None,
                     detach=True,
                     auto_remove=False
                 )
@@ -1279,16 +1376,33 @@ class DockerManager:
             print(f"[DEBUG] 端口 {port} socket 绑定失败")
             return False
 
-    async def _build_python_project(self, project_name: str, project_path: str) -> ContainerInfo:
+    async def _build_python_project(
+        self,
+        project_name: str,
+        project_path: str,
+        service_role: Optional[str] = None,
+        resource_plan_root: Optional[str] = None
+    ) -> ContainerInfo:
         """构建 Python 项目 - 优先使用 .project-info.json 中的配置"""
         # 读取项目元数据（如果存在）
         project_info = self._read_project_info(project_path)
+        role = service_role or "backend"
+        resource_plan = self._resolve_resource_plan(resource_plan_root or project_path, role)
+        resource_env = resource_plan.get("env", {})
+
         if project_info:
+            project_info = dict(project_info)
+            if resource_plan.get("container_port"):
+                project_info["port"] = resource_plan["container_port"]
             logger.info(f"使用 .project-info.json 配置: {project_info}")
             print(f"[INFO] 使用项目元数据配置: project_type={project_info.get('project_type')}, port={project_info.get('port')}")
         else:
             logger.info("未找到 .project-info.json，使用默认配置")
             print("[INFO] 未找到项目元数据文件，使用默认配置")
+        container_port = self._coerce_port(
+            project_info.get("port") if project_info else None,
+            DEFAULT_PYTHON_PORT
+        )
 
         # 验证：确保这真的是一个 Python 项目
         validation_error = self._validate_python_project(project_path)
@@ -1323,10 +1437,12 @@ class DockerManager:
         last_error = None
         attempted_ports = set()
         reserved_socket = None
+        preferred_host_port = resource_plan.get("port")
         for attempt in range(max_retries):
             selected_new_port = False
             if port is None:
-                port, reserved_socket = self._reserve_port(exclude_ports=attempted_ports)
+                preferred = preferred_host_port if preferred_host_port and preferred_host_port not in attempted_ports else None
+                port, reserved_socket = self._reserve_port(exclude_ports=attempted_ports, preferred_port=preferred)
                 attempted_ports.add(port)
                 selected_new_port = True
 
@@ -1336,7 +1452,15 @@ class DockerManager:
 
             try:
                 # 尝试构建和运行
-                return await self._build_and_run_python(safe_name, container_name, project_path, container_port, port, reserved_socket)
+                return await self._build_and_run_python(
+                    safe_name,
+                    container_name,
+                    project_path,
+                    container_port,
+                    port,
+                    reserved_socket,
+                    env_vars=resource_env
+                )
             except Exception as e:
                 last_error = e
                 error_str = str(e)
@@ -1374,7 +1498,16 @@ class DockerManager:
         self._release_reserved_port(port, reserved_socket)
         raise RuntimeError(error_msg)
 
-    async def _build_and_run_python(self, safe_name: str, container_name: str, project_path: str, container_port: int, port: int, reserved_socket=None) -> ContainerInfo:
+    async def _build_and_run_python(
+        self,
+        safe_name: str,
+        container_name: str,
+        project_path: str,
+        container_port: int,
+        port: int,
+        reserved_socket=None,
+        env_vars: Optional[Dict[str, str]] = None
+    ) -> ContainerInfo:
         """实际构建和运行 Python 容器"""
         logger.info(f"构建 Python 项目 -> 镜像: {safe_name}, 端口: {port}")
         print(f"[INFO] 构建镜像: {safe_name}:latest")
@@ -1398,6 +1531,7 @@ class DockerManager:
                 image,
                 name=container_name,
                 ports={f"{container_port}/tcp": port},
+                environment=env_vars or None,
                 detach=True,
                 auto_remove=False
             )
@@ -1411,6 +1545,7 @@ class DockerManager:
                     image,
                     name=container_name,
                     ports={f"{container_port}/tcp": port},
+                    environment=env_vars or None,
                     detach=True,
                     auto_remove=False
                 )
