@@ -942,48 +942,10 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label">专家主备设置</label>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label class="form-label" for="backend_primary">Backend Primary</label>
-                                            <select id="backend_primary" class="form-select">
-                                                <option value="backend-01">backend-01</option>
-                                                <option value="backend-02">backend-02</option>
-                                                <option value="backend-java-01">backend-java-01</option>
-                                                <option value="backend-python-01">backend-python-01</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-group">
-                                            <label class="form-label" for="backend_backup">Backend Backup</label>
-                                            <select id="backend_backup" class="form-select">
-                                                <option value="">无</option>
-                                                <option value="backend-01">backend-01</option>
-                                                <option value="backend-02">backend-02</option>
-                                                <option value="backend-java-01">backend-java-01</option>
-                                                <option value="backend-python-01">backend-python-01</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label class="form-label" for="frontend_primary">Frontend Primary</label>
-                                            <select id="frontend_primary" class="form-select">
-                                                <option value="frontend-01">frontend-01</option>
-                                                <option value="frontend-02">frontend-02</option>
-                                                <option value="frontend-react-01">frontend-react-01</option>
-                                                <option value="frontend-vue-01">frontend-vue-01</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-group">
-                                            <label class="form-label" for="frontend_backup">Frontend Backup</label>
-                                            <select id="frontend_backup" class="form-select">
-                                                <option value="">无</option>
-                                                <option value="frontend-01">frontend-01</option>
-                                                <option value="frontend-02">frontend-02</option>
-                                                <option value="frontend-react-01">frontend-react-01</option>
-                                                <option value="frontend-vue-01">frontend-vue-01</option>
-                                            </select>
-                                        </div>
+                                    <label class="form-label">专家与路由配置</label>
+                                    <div style="font-size: 0.875rem; color: var(--text-muted); line-height: 1.5;">
+                                        专家人格、头像、LLM Profiles、主备路由已独立到项目页设置中维护。
+                                        这里仅保留 System LLM 与预算的初始化配置。
                                     </div>
                                 </div>
 
@@ -1604,16 +1566,6 @@
                 enable_evaluation: document.getElementById('enable_evaluation').checked,
                 generate_readme: document.getElementById('generate_readme').checked,
                 generate_design_doc: document.getElementById('generate_design_doc').checked,
-                expert_selection: {
-                    backend: {
-                        primary: document.getElementById('backend_primary').value || null,
-                        backup: document.getElementById('backend_backup').value || null
-                    },
-                    frontend: {
-                        primary: document.getElementById('frontend_primary').value || null,
-                        backup: document.getElementById('frontend_backup').value || null
-                    }
-                },
                 budget_policy: {
                     mode: document.getElementById('budget_mode').value || 'balanced',
                     project_budget_usd: parseFloat(document.getElementById('project_budget_usd').value || '0') || 0,

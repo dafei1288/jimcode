@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Dict, Optional, List
 from io import StringIO
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Body
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Body, HTTPException
 from fastapi import Query
 from starlette.websockets import WebSocketState
 from fastapi.staticfiles import StaticFiles
@@ -55,15 +55,39 @@ from agent_framework import (
     AnthropicClient,
     ThirdPartyLLMClient
 )
-from agent_framework.core import ExpertRegistry, classify_change_impact
+from agent_framework.core import (
+    ExpertRegistry,
+    CatalogLoader,
+    CatalogValidationError,
+    get_default_catalog,
+    classify_change_impact,
+)
 from task_storage import task_storage, TaskStatus
 from docker_manager import docker_manager
 
 app = FastAPI(title="多智能体软件开发框架 - Web UI")
-expert_registry = ExpertRegistry()
+catalog_loader = CatalogLoader()
+catalog_loader.ensure_global_catalog()
+expert_registry = ExpertRegistry(loader=catalog_loader)
 
 EXCLUDED_PATHS = {"node_modules", "__pycache__", ".git", ".venv", "dist", "build", ".mypy_cache"}
 MAX_FILE_BYTES = 200_000
+
+
+def _get_project_catalog_path_by_task(task) -> str:
+    return str(CatalogLoader.resolve_project_catalog_path(task.output_dir))
+
+
+def _get_project_catalog_path_by_id(project_id: str) -> Optional[str]:
+    task = task_storage.get_task(project_id)
+    if not task:
+        return None
+    return _get_project_catalog_path_by_task(task)
+
+
+def _load_effective_catalog_for_task(task) -> Dict:
+    project_catalog_path = _get_project_catalog_path_by_task(task)
+    return catalog_loader.load_effective_catalog(project_catalog_path=project_catalog_path)
 
 
 def _safe_project_path(base_dir: str, relative_path: str) -> str:
@@ -122,12 +146,16 @@ async def new_project():
     import uuid
     new_id = str(uuid.uuid4())
     # 创建项目记录
+    output_dir = f"./output/project_{new_id}"
     task_storage.create_task(
         task_id=new_id,
         project_name=f"New Project {datetime.now().strftime('%Y%m%d_%H%M%S')}",
         requirement="",
-        config={"llm_type": "mock"},
-        output_dir=f"./output/project_{new_id}"
+        config={
+            "llm_type": "mock",
+            "catalog_path": str(CatalogLoader.resolve_project_catalog_path(output_dir)),
+        },
+        output_dir=output_dir
     )
     # 重定向到项目页面
     from fastapi.responses import RedirectResponse
@@ -284,12 +312,77 @@ async def update_project_config(project_id: str, config: dict = Body(...)):
 
 
 @app.get("/api/expert-catalog")
-async def get_expert_catalog():
+async def get_expert_catalog(project_id: Optional[str] = Query(None)):
     """获取可用专家目录"""
+    project_catalog_path = _get_project_catalog_path_by_id(project_id) if project_id else None
+    registry = ExpertRegistry(project_catalog_path=project_catalog_path, loader=catalog_loader)
+    effective = registry.get_effective_catalog()
     return {
-        "experts": expert_registry.list_experts(),
-        "default_route": expert_registry.get_default_route()
+        "experts": registry.list_experts(),
+        "default_route": registry.get_default_route(),
+        "llm_profiles": effective.get("llm_profiles", {}),
     }
+
+
+@app.get("/api/catalog/effective")
+async def get_effective_catalog(project_id: Optional[str] = Query(None)):
+    """获取合并后的有效目录（全局 + 项目覆盖）"""
+    project_catalog_path = _get_project_catalog_path_by_id(project_id) if project_id else None
+    try:
+        catalog = catalog_loader.load_effective_catalog(project_catalog_path=project_catalog_path)
+    except CatalogValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"catalog": catalog}
+
+
+@app.get("/api/catalog/global")
+async def get_global_catalog():
+    """获取全局目录"""
+    path = catalog_loader.ensure_global_catalog()
+    catalog = catalog_loader.load_catalog(path)
+    return {"path": str(path), "catalog": catalog}
+
+
+@app.put("/api/catalog/global")
+async def put_global_catalog(data: dict = Body(...)):
+    """更新全局目录"""
+    catalog = data.get("catalog", data)
+    try:
+        path = catalog_loader.write_global_catalog(catalog)
+    except CatalogValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"success": True, "path": str(path), "catalog": catalog}
+
+
+@app.get("/api/projects/{project_id}/catalog")
+async def get_project_catalog(project_id: str):
+    """获取项目覆盖目录文件内容"""
+    task = task_storage.get_task(project_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="项目不存在")
+
+    path = _get_project_catalog_path_by_task(task)
+    catalog = catalog_loader.load_catalog(path)
+    return {"path": path, "catalog": catalog}
+
+
+@app.put("/api/projects/{project_id}/catalog")
+async def put_project_catalog(project_id: str, data: dict = Body(...)):
+    """更新项目覆盖目录"""
+    task = task_storage.get_task(project_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="项目不存在")
+
+    catalog = data.get("catalog", data)
+    path = _get_project_catalog_path_by_task(task)
+    try:
+        written = catalog_loader.write_project_catalog(catalog, project_catalog_path=path)
+    except CatalogValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    updated = task_storage.update_config(project_id, {"catalog_path": path})
+    payload_config = updated.config if updated else {}
+    return {"success": True, "path": str(written), "catalog": catalog, "config": payload_config}
 
 
 @app.put("/api/projects/{project_id}/experts")
@@ -297,19 +390,35 @@ async def update_project_experts(project_id: str, data: dict = Body(...)):
     """更新项目专家主备配置"""
     task = task_storage.get_task(project_id)
     if not task:
-        return {"error": "项目不存在"}, 404
+        raise HTTPException(status_code=404, detail="项目不存在")
 
     expert_selection = data.get("expert_selection", data)
     if not isinstance(expert_selection, dict):
-        return {"error": "expert_selection 必须是对象"}, 400
+        raise HTTPException(status_code=400, detail="expert_selection 必须是对象")
 
-    updated = task_storage.update_config(project_id, {"expert_selection": expert_selection})
+    project_catalog_path = _get_project_catalog_path_by_task(task)
+    current = catalog_loader.load_catalog(project_catalog_path)
+    current["version"] = current.get("version", 1)
+    current["routes"] = expert_selection
+    try:
+        catalog_loader.write_project_catalog(current, project_catalog_path=project_catalog_path)
+    except CatalogValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    updated = task_storage.update_config(
+        project_id,
+        {
+            "expert_selection": expert_selection,
+            "catalog_path": project_catalog_path,
+        },
+    )
     if not updated:
-        return {"error": "更新专家配置失败"}, 500
+        raise HTTPException(status_code=500, detail="更新专家配置失败")
 
     return {
         "success": True,
-        "expert_selection": updated.config.get("expert_selection", {})
+        "expert_selection": updated.config.get("expert_selection", {}),
+        "catalog_path": project_catalog_path,
     }
 
 
@@ -318,19 +427,35 @@ async def update_budget_policy(project_id: str, data: dict = Body(...)):
     """更新项目预算策略"""
     task = task_storage.get_task(project_id)
     if not task:
-        return {"error": "项目不存在"}, 404
+        raise HTTPException(status_code=404, detail="项目不存在")
 
     budget_policy = data.get("budget_policy", data)
     if not isinstance(budget_policy, dict):
-        return {"error": "budget_policy 必须是对象"}, 400
+        raise HTTPException(status_code=400, detail="budget_policy 必须是对象")
 
-    updated = task_storage.update_config(project_id, {"budget_policy": budget_policy})
+    project_catalog_path = _get_project_catalog_path_by_task(task)
+    current = catalog_loader.load_catalog(project_catalog_path)
+    current["version"] = current.get("version", 1)
+    current["budget_policy"] = budget_policy
+    try:
+        catalog_loader.write_project_catalog(current, project_catalog_path=project_catalog_path)
+    except CatalogValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    updated = task_storage.update_config(
+        project_id,
+        {
+            "budget_policy": budget_policy,
+            "catalog_path": project_catalog_path,
+        },
+    )
     if not updated:
-        return {"error": "更新预算策略失败"}, 500
+        raise HTTPException(status_code=500, detail="更新预算策略失败")
 
     return {
         "success": True,
-        "budget_policy": updated.config.get("budget_policy", {})
+        "budget_policy": updated.config.get("budget_policy", {}),
+        "catalog_path": project_catalog_path,
     }
 
 
@@ -895,6 +1020,8 @@ async def generate_project_plan(requirement: str, websocket: WebSocket, project_
     # 使用任务配置中的 LLM
     config = task.config or {"llm_type": "mock"}
     llm_client = create_llm_client(config)
+    effective_catalog = _load_effective_catalog_for_task(task)
+    project_catalog_path = _get_project_catalog_path_by_task(task)
 
     try:
         await websocket.send_json({
@@ -909,8 +1036,9 @@ async def generate_project_plan(requirement: str, websocket: WebSocket, project_
         llm_client=llm_client,
         output_dir=task.output_dir,
         max_iterations=1,
-        expert_selection=config.get("expert_selection"),
-        budget_policy=config.get("budget_policy"),
+        catalog=effective_catalog,
+        project_catalog_path=project_catalog_path,
+        budget_policy=effective_catalog.get("budget_policy", config.get("budget_policy")),
         enable_testing=False,
         enable_bug_fix=False,
         enable_evaluation=False,
@@ -1045,6 +1173,8 @@ async def generate_project_code(requirement: str, output_dir: str, websocket: We
     # 使用任务配置中的 LLM
     config = task.config or {"llm_type": "mock"}
     llm_client = create_llm_client(config)
+    effective_catalog = _load_effective_catalog_for_task(task)
+    project_catalog_path = _get_project_catalog_path_by_task(task)
 
     print(f"[DEBUG] 使用 LLM 类型: {config.get('llm_type', 'mock')}")
     logger.info(f"使用 LLM 类型: {config.get('llm_type', 'mock')}")
@@ -1069,8 +1199,9 @@ async def generate_project_code(requirement: str, output_dir: str, websocket: We
         llm_client=llm_client,
         output_dir=output_dir,
         max_iterations=1,
-        expert_selection=config.get("expert_selection"),
-        budget_policy=config.get("budget_policy"),
+        catalog=effective_catalog,
+        project_catalog_path=project_catalog_path,
+        budget_policy=effective_catalog.get("budget_policy", config.get("budget_policy")),
         enable_testing=False,
         enable_bug_fix=False,
         enable_evaluation=False,
@@ -2557,13 +2688,16 @@ async def generate_project_with_agents(requirement: str, output_dir: str, websoc
 
         # 使用配置创建 LLM 客户端
         llm = create_llm_client(config)
+        effective_catalog = _load_effective_catalog_for_task(task) if project_id and task else catalog_loader.load_effective_catalog()
+        project_catalog_path = _get_project_catalog_path_by_task(task) if project_id and task else str(CatalogLoader.resolve_project_catalog_path(output_dir))
         workflow = MultiAgentWorkflow(
             project_name=os.path.basename(output_dir),
             llm_client=llm,
             output_dir=output_dir,
             max_iterations=1,
-            expert_selection=config.get("expert_selection"),
-            budget_policy=config.get("budget_policy"),
+            catalog=effective_catalog,
+            project_catalog_path=project_catalog_path,
+            budget_policy=effective_catalog.get("budget_policy", config.get("budget_policy")),
             enable_testing=False,
             enable_bug_fix=False,
             enable_evaluation=False,
@@ -2965,14 +3099,17 @@ async def execute_generation(websocket: WebSocket, config: dict, resume_task_id:
         # 创建 LLM 客户端
         await manager.send_progress(websocket, f"创建 LLM 客户端: {config.get('llm_type', 'mock')}", "setup")
         llm_client = create_llm_client(config)
+        effective_catalog = _load_effective_catalog_for_task(task_record)
+        project_catalog_path = _get_project_catalog_path_by_task(task_record)
 
         workflow = MultiAgentWorkflow(
             project_name=project_name,
             llm_client=llm_client,
             output_dir=output_dir,
             max_iterations=config.get("max_iterations", 2),
-            expert_selection=config.get("expert_selection"),
-            budget_policy=config.get("budget_policy"),
+            catalog=effective_catalog,
+            project_catalog_path=project_catalog_path,
+            budget_policy=effective_catalog.get("budget_policy", config.get("budget_policy")),
             enable_testing=config.get("enable_testing", True),
             enable_bug_fix=config.get("enable_bug_fix", True),
             enable_evaluation=config.get("enable_evaluation", True),
